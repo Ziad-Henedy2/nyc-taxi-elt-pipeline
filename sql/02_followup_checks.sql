@@ -1,5 +1,6 @@
 -- Follow-up SQL checks (round 2) for hypotheses H14 to H22 in docs/data_findings.md.
 -- Run with:  python src/run_sql.py sql/02_followup_checks.sql
+-- Files: 2024-12, 2025-01, 2025-02
 -- The views `trips` (all monthly files stacked) and `zones` are created by src/run_sql.py.
 
 -- H14a: are the rows with NULL passenger_count / RatecodeID exactly the payment_type = 0 rows?
@@ -52,7 +53,7 @@ SELECT round(total_amount - computed, 2) AS difference, count(*) AS trips
 FROM calc
 WHERE abs(total_amount - computed) > 0.011
 GROUP BY ALL
-ORDER BY trips DESC
+ORDER BY trips DESC, difference
 LIMIT 20;
 
 -- H16: weekly share of payment_type = 0 trips.
@@ -93,7 +94,7 @@ FROM trips t
 LEFT JOIN zones z ON t.PULocationID = z.LocationID
 WHERE t.Airport_fee <> 0
 GROUP BY ALL
-ORDER BY trips DESC
+ORDER BY trips DESC, pickup_zone
 LIMIT 15;
 
 -- H18b: values of Airport_fee per file.
@@ -120,7 +121,7 @@ SELECT file_month, VendorID, passenger_count, trip_distance, fare_amount, total_
        epoch(tpep_dropoff_datetime - tpep_pickup_datetime) AS duration_seconds
 FROM trips
 WHERE passenger_count >= 7
-ORDER BY passenger_count DESC, file_month, fare_amount DESC;
+ORDER BY passenger_count DESC, file_month, fare_amount DESC, total_amount DESC, duration_seconds DESC;
 
 -- H21a: median duration, speed and fare per minute by file (positive fare, distance and duration only).
 SELECT file_month,

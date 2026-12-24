@@ -1,5 +1,6 @@
 -- SQL checks for the hypotheses listed in docs/data_findings.md (section 6).
 -- Run with:  python src/run_sql.py sql/01_hypothesis_checks.sql
+-- Files: 2024-12, 2025-01, 2025-02
 -- The views `trips` (all monthly files stacked) and `zones` are created by src/run_sql.py.
 
 -- Q0: sanity check. Row count per file must match the profile (3,668,371 / 3,475,226 / 3,577,543).
@@ -70,7 +71,7 @@ SELECT file_month,
        count(*) AS trips
 FROM trips
 GROUP BY ALL
-ORDER BY file_month, trips DESC;
+ORDER BY file_month, trips DESC, pickup_month, dropoff_month;
 
 -- H4a: negative fares by payment type.
 SELECT payment_type,
@@ -235,7 +236,7 @@ WITH counts AS (
     LEFT JOIN zones z ON t.DOLocationID = z.LocationID
     GROUP BY ALL
 ), ranked AS (
-    SELECT *, row_number() OVER (PARTITION BY RatecodeID ORDER BY trips DESC) AS rank
+    SELECT *, row_number() OVER (PARTITION BY RatecodeID ORDER BY trips DESC, Zone) AS rank
     FROM counts
 )
 SELECT RatecodeID, rank, Zone AS dropoff_zone, trips

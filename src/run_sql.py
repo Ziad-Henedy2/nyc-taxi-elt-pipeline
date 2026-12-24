@@ -1,10 +1,14 @@
 """Run a file of SQL checks against the raw data files.
 
 Two views are available to the queries:
-  trips - every yellow_tripdata_*.parquet file in data/raw, stacked with columns
+  trips - the yellow_tripdata_*.parquet files in data/raw, stacked with columns
           matched by name (a column missing from a file is NULL for that file);
           the extra column file_month tells which file a row came from
   zones - data/raw/taxi_zone_lookup.csv
+
+A line "-- Files: 2024-12, 2025-01" in the SQL file limits trips to those months, so
+its saved results can be reproduced after new months are downloaded. Without that
+line every monthly file is read.
 
 Each statement in the SQL file starts with a comment block whose first word is an
 identifier (for example "H1a:"), followed by a description. A full run also saves
@@ -34,14 +38,27 @@ pd.set_option("display.max_columns", None)
 pd.set_option("display.max_colwidth", 60)
 
 
-def create_views(con):
-    trips_files = (RAW_DIR / "yellow_tripdata_*.parquet").as_posix()
+def months_in(sql_text):
+    """Months listed in the "-- Files:" line, or an empty list if there is none."""
+    match = re.search(r"^-- Files:(.*)$", sql_text, re.MULTILINE)
+    return re.findall(r"\d{4}-\d{2}", match.group(1)) if match else []
+
+
+def create_views(con, months=()):
+    if months:
+        paths = [RAW_DIR / f"yellow_tripdata_{month}.parquet" for month in months]
+    else:
+        paths = sorted(RAW_DIR.glob("yellow_tripdata_*.parquet"))
+    missing = [path.name for path in paths if not path.exists()]
+    if missing or not paths:
+        sys.exit(f"Missing in {RAW_DIR}: {', '.join(missing) or 'trip files'}. Run:  python download_data.py")
+    trips_files = [path.as_posix() for path in paths]
     zones_file = (RAW_DIR / "taxi_zone_lookup.csv").as_posix()
     con.execute(
         f"""
         CREATE VIEW trips AS
         SELECT *, regexp_extract(filename, 'yellow_tripdata_(\\d{{4}}-\\d{{2}})', 1) AS file_month
-        FROM read_parquet('{trips_files}', union_by_name = true, filename = true)
+        FROM read_parquet({trips_files}, union_by_name = true, filename = true)
         """
     )
     con.execute(f"CREATE VIEW zones AS SELECT * FROM read_csv_auto('{zones_file}')")
@@ -82,7 +99,7 @@ def main():
     filters = sys.argv[2:]
 
     con = duckdb.connect()
-    create_views(con)
+    create_views(con, months_in(sql_path.read_text(encoding="utf-8")))
 
     output = []
 

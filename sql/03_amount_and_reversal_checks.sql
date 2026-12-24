@@ -1,5 +1,6 @@
 -- SQL checks (round 3) for hypotheses H23 to H31 in docs/data_findings.md.
 -- Run with:  python src/run_sql.py sql/03_amount_and_reversal_checks.sql
+-- Files: 2024-12, 2025-01, 2025-02
 -- The views `trips` (all monthly files stacked) and `zones` are created by src/run_sql.py.
 
 -- H23: for vendor 1, does `extra` already include the three fee columns?
