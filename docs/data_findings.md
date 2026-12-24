@@ -188,13 +188,91 @@ Queries in `sql/02_followup_checks.sql`.
 
 | Id | Hypothesis | Test | Status |
 |----|-----------|------|--------|
-| H14 | The null rows are exactly the `payment_type = 0` rows | Crosstab of `payment_type` with null `passenger_count` and `RatecodeID` | Open |
-| H15 | The `total_amount` mismatch is concentrated in `payment_type = 0` and in vendor 6 | Mismatch share by payment type and vendor; most frequent differences | Open |
-| H16 | The share of `payment_type = 0` grows over time | Weekly share | Open |
-| H17 | `cbd_congestion_fee` has a small set of values and starts on 2025-01-05 | Distinct values, trips on 2025-01-04, values above 0.75 | Open |
-| H18 | `Airport_fee` applies to airport pickups only | Pickup zones and values of trips with the fee | Open |
-| H19 | Zero-distance trips are a mix of cancelled trips and short trips | Split by same pickup and dropoff zone; fare and duration | Open |
-| H20 | Records with 7 or more passengers are mostly errors | List the rows | Open |
-| H21 | The fare drop after 2024-12 comes from shorter trip durations | Median duration, speed and fare per minute; by distance bucket | Open |
-| H22 | Tips are recorded for credit-card payments only | Tips by `payment_type` | Open |
+| H14 | The null rows are exactly the `payment_type = 0` rows | Crosstab of `payment_type` with null `passenger_count` and `RatecodeID` | Confirmed: no exception in 10,721,140 rows (see 11) |
+| H15 | The `total_amount` mismatch is concentrated in `payment_type = 0` and in vendor 6 | Mismatch share by payment type and vendor; most frequent differences | Partly rejected: vendor 1 mismatches most outside `payment_type` 0; explained in 12 |
+| H16 | The share of `payment_type = 0` grows over time | Weekly share | Supported: 7% to 10% in December, 18% to 26% from mid-January, not a steady rise (see 11) |
+| H17 | `cbd_congestion_fee` has a small set of values and starts on 2025-01-05 | Distinct values, trips on 2025-01-04, values above 0.75 | Confirmed with exceptions: four values; 401 trips picked up on 2025-01-04 carry the fee (see 12) |
+| H18 | `Airport_fee` applies to airport pickups only | Pickup zones and values of trips with the fee | Supported: 96% of the rows start at JFK or LaGuardia (see 11) |
+| H19 | Zero-distance trips are a mix of cancelled trips and short trips | Split by same pickup and dropoff zone; fare and duration | Supported: two different groups, split by same or different zone (see 11) |
+| H20 | Records with 7 or more passengers are mostly errors | List the rows | Revised: all 52 rows are negotiated fares from vendor 2 (see 11) |
+| H21 | The fare drop after 2024-12 comes from shorter trip durations | Median duration, speed and fare per minute; by distance bucket | Supported, not proven: duration and fare both fall within the same distance bucket (see 11) |
+| H22 | Tips are recorded for credit-card payments only | Tips by `payment_type` | Mostly confirmed: 94.01% of card trips and 0.05% of cash trips have a tip (see 11) |
 
+## 11. Results of the second round
+
+Source: `docs/sql_results/02_followup_checks.txt`, except H31, which is in `docs/sql_results/03_amount_and_reversal_checks.txt`.
+
+### Missing values and payment type 0 (H14, H16)
+- **Observed**: all 1,673,377 rows with `payment_type = 0` have a NULL `passenger_count` and `RatecodeID`, and no other row does.
+- **Observed**: the weekly share of `payment_type = 0` is between 6.94% and 10.29% in December, drops to 7.36% in the week of 2024-12-30, reaches 18.31% in the week of 2025-01-13 and peaks at 25.88% in the week of 2025-02-10. The first and last weeks are partial.
+- **Consequence**: comparing months on a column that is NULL for these rows compares a different mix of trips.
+
+### Fees (H17, H18)
+- **Observed**: `cbd_congestion_fee` is 0, 0.75, -0.75, or 1.25 (11 trips, all vendor 2 with `payment_type = 0`).
+- **Observed**: 705,935 trips have a non-zero `Airport_fee`: 390,841 start at JFK Airport, 288,075 at LaGuardia Airport and 25,346 in East Elmhurst. The amount is 1.75 or -1.75 except for 47 trips.
+- **Hypothesis**: East Elmhurst pickups are LaGuardia trips whose location was recorded in the neighbouring zone. Not tested.
+
+### Zero distance (H19)
+- **Observed**: when pickup and dropoff zones are the same, the median duration is 0.22 to 0.23 minutes and the median fare 3.70 to 4.40.
+- **Observed**: when the zones differ, the median duration is 14.70 to 17.65 minutes and the median fare 14.47 to 19.69; 134,479 of these 171,868 trips have `payment_type = 0`.
+- **Hypothesis**: the first group is cancelled trips; the second is real trips whose distance was not recorded.
+
+### Seven or more passengers (H20, H31)
+- **Observed**: there are 52 such rows, all from vendor 2 with `RatecodeID = 5` (negotiated fare). 36 of them are under 1 mile, 36 last under 3 minutes and 47 have a fare between 70 and 100.
+
+### Fare drop after December (H21)
+- **Observed**: for trips of 1 to 3 miles the median duration is 12.92 / 11.23 / 11.57 minutes and the median fare 13.5 / 12.1 / 12.8 (2024-12 / 2025-01 / 2025-02). For 3 to 10 miles: 24.25 / 20.88 / 21.30 minutes and 28.2 / 24.7 / 25.4.
+- **Observed**: below 1 mile the median fare stays at 7.2 while the median duration falls from 6.05 to 5.40 and 5.53 minutes.
+- The data shows shorter trips in time, not why. The congestion fee started in January, but so does the quieter season; three months cannot separate the two.
+
+### Tips (H22)
+- **Observed**: a tip is recorded on 94.01% of `payment_type` 1 trips, 0.05% of type 2 and 11.97% of type 0.
+- **Consequence**: tip analysis is limited to credit-card trips. A tip of 0 on a cash trip means not recorded, not that no tip was given.
+
+## 12. Amounts, reversals and candidate rules (third round)
+
+Queries in `sql/03_amount_and_reversal_checks.sql`, output in `docs/sql_results/03_amount_and_reversal_checks.txt`.
+
+| Id | Hypothesis | Status |
+|----|-----------|--------|
+| H23 | Vendor 1 includes the congestion, airport and CBD fees in `extra` | Confirmed |
+| H24 | For `payment_type = 0` the missing 2.50 is the unrecorded `congestion_surcharge` | Supported |
+| H25 | Negative fare always comes with a negative total | Rejected: `payment_type = 0` behaves differently |
+| H26 | A negative total is the reversal of a positive record of the same trip | Supported for 86% of the rows |
+| H27 | The files contain fully duplicated rows | Rejected: none |
+| H28 | Trips with a CBD fee on 2025-01-04 ended on 2025-01-05 | Supported for 397 of 401 |
+| H29, H30 | An implied speed separates distance errors from long trips better than a fixed distance | Supported |
+
+### Why `total_amount` does not add up (H23, H24)
+- **Observed**: for vendor 1 (without `payment_type` 0), `total_amount` equals the sum of the components in 8.80% of the trips when the three fee columns are added, and in 100.00% when they are not. Its `extra` column already contains them.
+- **Observed**: for vendor 2 the opposite holds: 99.43% of the trips match with the fees added.
+- **Observed**: for `payment_type = 0`, 73.22% of the trips have exactly 2.50 not explained by the recorded columns and 13.90% have nothing unexplained. The 2.50 appears on 82.99% of the Manhattan pickups and on 16% to 25% of the pickups in the other four boroughs.
+- **Consequence**: adding `extra` and the fee columns over all vendors counts the vendor 1 fees twice. `total_amount` is the column to use for revenue.
+- **Open**: the remaining differences for `payment_type = 0` (5.50, 3.50, 7.50 and others) and the vendor 6 and 7 rows are not explained.
+
+### Negative amounts (H25, H26)
+- **Observed**: 188,712 rows have a negative `total_amount`, all from vendor 2. 163,108 of them (86%) have a positive record with the same vendor, times and zones, and for 160,744 the positive total is the exact opposite.
+- **Observed**: the same trip key appears more than once in 163,125 groups, and all but 17 contain a negative row. No row is duplicated in full.
+- **Observed**: 217,789 rows with `payment_type = 0` have a negative `fare_amount` and a positive `total_amount` (medians -4.75 and 3.48).
+- **Hypothesis**: the negative fare for `payment_type = 0` is an adjustment against a price agreed in advance. Neither the data nor the dictionary confirms it.
+- **Consequence**: a trip with a reversal is two rows, so counting rows counts it twice.
+
+### CBD fee before its start date (H28)
+- **Observed**: of the 401 trips picked up on 2025-01-04 with a fee, 397 ended on or after 2025-01-05. The other 4 are not explained.
+
+### Size of the candidate rules (H29, H30)
+
+| Condition | 2024-12 | 2025-01 | 2025-02 |
+|-----------|---------|---------|---------|
+| Pickup outside the month of the file | 34 | 22 | 31 |
+| Dropoff before pickup | 99 | 124 | 93 |
+| Zero duration | 1,124 | 1,927 | 5,071 |
+| Longer than 24 hours | 18 | 20 | 16 |
+| Over 100 miles | 129 | 162 | 172 |
+| Zero distance | 75,450 | 90,893 | 99,771 |
+| Negative total | 70,496 | 63,037 | 55,179 |
+| Negative fare with a total of 0 or more | 8,524 | 81,402 | 127,864 |
+| Fare above 1,000 | 6 | 3 | 6 |
+
+- **Observed**: 365 of the 463 trips over 100 miles imply an average speed above 100 mph. Among the other 98 are long trips with a matching fare, for example 255.33 miles for 2,450.90 with `RatecodeID` 4. A fixed distance limit would reject both.
+- **Observed**: fares above 1,000 include such long trips, and also three trips of 1.6 to 2.2 miles with fares of 863,372.12, 132,531.36 and 3,033.10.
