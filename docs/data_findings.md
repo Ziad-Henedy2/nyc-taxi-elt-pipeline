@@ -97,26 +97,104 @@ Total trips: 10,721,140.
 
 | Id | Hypothesis | Test | Status |
 |----|-----------|------|--------|
-| H1 | Null columns come from the same rows and the same vendor | Count rows null in all five columns; group by `VendorID` and by month | Open |
-| H2 | Large and zero distances are errors | Count trips above a distance threshold; zero-distance trips with positive fare | Open |
-| H3 | Rule that assigns trips to monthly files | Count trips per month of pickup and of dropoff in each file | Open |
-| H4 | Negative amounts are refunds or voids | Group negative-fare rows by `payment_type` | Open |
-| H5 | Codes are documented | Compare distinct values with the official data dictionary | Open |
-| H6 | Referential integrity of location ids | Left join trips to the lookup; exact distinct count of lookup ids | Open |
-| H7 | `total_amount` is the sum of its components | Compare `total_amount` with the sum of the amount columns | Open |
-| H8 | `cbd_congestion_fee` depends on date and zone | Fee by day and by pickup zone in 2025-01 | Open |
-| H9 | Dropoff is never before pickup | Count rows where dropoff is earlier than pickup, and trip duration distribution | Open |
-| H10 | `passenger_count = 0` means the driver did not enter a value, not an invalid trip | Count zero-passenger trips; compare their fare and distance with the rest; overlap with the null rows | Open |
-| H11 | `RatecodeID` identifies the tariff applied to the trip | Group by `RatecodeID`: trip count, mean fare, mean distance, most frequent pickup and dropoff zones | Open |
-| H12 | Median fare dropped after 2024-12 although median distance did not | Fare per mile by month; share of trips by rate code and by airport zones | Open |
-| H13 | `store_and_fwd_flag` marks records held in the vehicle before being sent | Official data dictionary; share of `Y` by vendor and month | Open |
+| H1 | Null columns come from the same rows and the same vendor | Count rows null in all five columns; group by `VendorID` and by month | Partly confirmed: same rows, but not one vendor (see 8) |
+| H2 | Large and zero distances are errors | Count trips above a distance threshold; zero-distance trips with positive fare | Supported: 129 to 172 trips per file are above 100 miles |
+| H3 | Rule that assigns trips to monthly files | Count trips per month of pickup and of dropoff in each file | Revised: files are assigned mostly by pickup month (see 8) |
+| H4 | Negative amounts are refunds or voids | Group negative-fare rows by `payment_type` | Supported: negatives concentrate in `payment_type` 3, 4, 2, 0 |
+| H5 | Codes are documented | Compare distinct values with the official data dictionary | Values listed (see 8); meanings compared in section 9 |
+| H6 | Referential integrity of location ids | Left join trips to the lookup; exact distinct count of lookup ids | Confirmed: 0 trips without a matching zone |
+| H7 | `total_amount` is the sum of its components | Compare `total_amount` with the sum of the amount columns | Rejected: 27% to 36% of trips do not add up (follow-up H15) |
+| H8 | `cbd_congestion_fee` depends on date and zone | Fee by day and by pickup zone in 2025-01 | Partly confirmed: fee starts 2025-01-05, depends on borough |
+| H9 | Dropoff is never before pickup | Count rows where dropoff is earlier than pickup, and trip duration distribution | Observed in about 100 rows per month |
+| H10 | `passenger_count = 0` means the driver did not enter a value, not an invalid trip | Count zero-passenger trips; compare their fare and distance with the rest; overlap with the null rows | Supported for zero; 7 to 9 passengers look odd (follow-up H20) |
+| H11 | `RatecodeID` identifies the tariff applied to the trip | Group by `RatecodeID`: trip count, mean fare, mean distance, most frequent pickup and dropoff zones | Supported: behaves like a tariff code |
+| H12 | Median fare dropped after 2024-12 although median distance did not | Fare per mile by month; share of trips by rate code and by airport zones | Observed; explanation still open (follow-up H21) |
+| H13 | `store_and_fwd_flag` marks records held in the vehicle before being sent | Official data dictionary; share of `Y` by vendor and month | Values listed; meaning compared in section 9 |
 
 ## 7. Provisional design decisions
 
-These follow from the facts above and may change once the hypotheses are tested.
+These follow from the observations above and may change once the hypotheses are tested.
 
 1. Load every file into staging unchanged; staging keeps all rows, including the invalid ones, so cleaning can be re-run without re-extracting.
 2. Staging must tolerate columns that are absent in some files (`cbd_congestion_fee` in 2024-12).
 3. Invalid rows are not deleted: they go to a rejected-rows table with the reason, and the number of rejected rows per rule is reported.
 4. Cleaning thresholds (distance, fare, dates) are decided from the results of section 6, not from assumptions.
 5. An invalid value does not necessarily invalidate the whole row: depending on the evidence, a bad value in a non-essential column (for example `passenger_count`) can be set to NULL while the trip is kept.
+
+## 8. Results of the first SQL checks
+
+Source: `sql/01_hypothesis_checks.sql`, output in `docs/sql_results/01_hypothesis_checks.txt`. Row counts per file match the profile (3,668,371 / 3,475,226 / 3,577,543).
+
+### Missing values (H1)
+- **Observed**: `passenger_count`, `RatecodeID`, `store_and_fwd_flag`, `congestion_surcharge` and `Airport_fee` are null on exactly the same rows (only two patterns exist: all null or none null). Null rows per file: 326,291 / 540,149 / 806,937.
+- **Observed**: they do not come from a single vendor. Null share by `VendorID` (2024-12 / 2025-01 / 2025-02): vendor 1: 8.17% / 11.70% / 14.78%; vendor 2: 9.09% / 16.60% / 24.67%; vendor 6: 100%; vendor 7: 0%.
+- **Observed**: the number of null rows over the three files (1,673,377) equals the number of trips with `payment_type = 0`.
+- **Hypothesis (H14)**: the null rows are exactly the `payment_type = 0` rows. Test: `sql/02_followup_checks.sql`, H14a.
+
+### Codes (H5, H11, H13)
+- **Observed**: `VendorID` values: 1 (2,337,903), 2 (8,376,148), 6 (1,233), 7 (5,856).
+- **Observed**: `payment_type` values: 0 (1,673,377), 1 (7,513,937), 2 (1,220,561), 3 (74,560), 4 (238,704), 5 (1).
+- **Observed**: `RatecodeID`: 1 (79.2%), 2, 3, 4, 5, 6 (14 trips), 99 (123,211), NULL (1,673,377). Median fare and most frequent dropoff zone: code 2 is 70.00 and JFK Airport, code 3 is 86.00 and Newark Airport, code 4 is 91.20 and Outside of NYC, code 5 has a median distance of 0.17 miles with a median fare of 65.00.
+- **Observed**: `store_and_fwd_flag` is `N` (8,994,591), `Y` (53,172) or NULL (1,673,377). Vendor 6 is always NULL, vendor 7 is always `N`.
+
+### Distance (H2)
+- **Observed**: percentile 99.99 of `trip_distance` is 54.77 to 58.42 miles per file, while the maximum is 228,782 to 328,827 miles. Trips over 100 miles: 129 / 162 / 172; over 1,000 miles: 82 / 116 / 141.
+- **Observed**: zero-distance trips: 75,450 / 90,893 / 99,771 (2.06%, 2.62%, 2.79% of each file); 91%, 83% and 83% of them have a positive fare.
+
+### File assignment (H3)
+- **Observed**: more than 99.9% of the trips in each file were picked up in the month of the file. Trips that start before midnight on the last day of a month and end after it stay in the file of the pickup month (for example 611 trips picked up in December and dropped off in January are in the 2024-12 file). A few dozen trips per file were picked up outside the file month.
+
+### Negative amounts (H4)
+- **Observed**: share of negative `fare_amount` by `payment_type`: 0: 13.29%, 1: 0.001%, 2: 3.54%, 3: 33.13%, 4: 48.10%.
+
+### Zones (H6)
+- **Observed**: the lookup has 265 distinct ids (1 to 265); no trip has a missing pickup or dropoff id in the lookup. The lookup labels unknown places with two different borough values, `Unknown` and `N/A`.
+
+### Amounts (H7, H8)
+- **Observed**: `total_amount` differs from the sum of its components (NULL fees counted as 0) in 26.7% / 32.0% / 35.7% of the trips. The largest differences are mostly vendor 6 rows with `payment_type = 0`.
+- **Observed**: `cbd_congestion_fee` is 0 until 2025-01-03, appears on 401 trips on 2025-01-04, and is charged on most Manhattan trips from 2025-01-05. Share of trips with a fee by pickup borough: Manhattan 73.69%, Queens 34.12%, Brooklyn 18.73%, Staten Island 13.73%, Bronx 7.68%.
+
+### Time (H9)
+- **Observed**: dropoff before pickup: 99 / 124 / 93 rows; zero duration: 1,124 / 1,927 / 5,071; duration over 24 hours: 18 / 20 / 16. Median duration: 13.78 / 11.70 / 12.20 minutes.
+
+### Passengers (H10)
+- **Observed**: `passenger_count = 0` in 76,804 rows, 76,516 of them from vendor 1. Their median distance is 1.40 miles, median fare 12.10, median duration 10.95 minutes.
+- **Observed**: values 7, 8 and 9 appear in 15, 29 and 8 rows with unusual distance and fare.
+
+### Fare drop (H12)
+- **Observed**: median fare 14.2 / 12.8 / 13.5; median distance 1.70 / 1.70 / 1.74.
+- **Observed**: the share of rate code 1 falls from 85.23% to 79.32% to 73.03% while NULL rises from 8.89% to 15.54% to 22.56%.
+
+## 9. Official data dictionary
+
+Source: TLC "Data Dictionary - Yellow Taxi Trip Records" (PDF, nyc.gov). Meanings below are paraphrased from it.
+
+| Column | Dictionary says | Compared with the data |
+|--------|-----------------|------------------------|
+| `VendorID` | 1 Creative Mobile Technologies, 2 Curb Mobility, 6 Myle Technologies, 7 Helix | The four observed values match |
+| `RatecodeID` | final rate code at trip end: 1 standard, 2 JFK, 3 Newark, 4 Nassau or Westchester, 5 negotiated, 6 group ride, 99 null or unknown | Matches the airport and out-of-city zones seen in H11; hypothesis H11 confirmed |
+| `payment_type` | 0 Flex Fare, 1 credit card, 2 cash, 3 no charge, 4 dispute, 5 unknown, 6 voided | Values 0 to 5 observed, 6 absent; 3 and 4 hold the most negative fares |
+| `store_and_fwd_flag` | record held in the vehicle because there was no server connection | Matches the values Y and N |
+| `cbd_congestion_fee` | MTA Congestion Relief Zone fee, starting 2025-01-05 | Matches H8 |
+| `Airport_fee` | applies to pickups at LaGuardia and JFK | To test (H18) |
+| `tip_amount` | credit-card tips only | To test (H22) |
+| `passenger_count` | number of passengers in the vehicle | Zeros come mostly from vendor 1 |
+
+The dictionary does not explain why `payment_type = 0` rows have no passenger or rate code, nor why `total_amount` does not add up.
+
+## 10. Hypotheses for the second round
+
+Queries in `sql/02_followup_checks.sql`.
+
+| Id | Hypothesis | Test | Status |
+|----|-----------|------|--------|
+| H14 | The null rows are exactly the `payment_type = 0` rows | Crosstab of `payment_type` with null `passenger_count` and `RatecodeID` | Open |
+| H15 | The `total_amount` mismatch is concentrated in `payment_type = 0` and in vendor 6 | Mismatch share by payment type and vendor; most frequent differences | Open |
+| H16 | The share of `payment_type = 0` grows over time | Weekly share | Open |
+| H17 | `cbd_congestion_fee` has a small set of values and starts on 2025-01-05 | Distinct values, trips on 2025-01-04, values above 0.75 | Open |
+| H18 | `Airport_fee` applies to airport pickups only | Pickup zones and values of trips with the fee | Open |
+| H19 | Zero-distance trips are a mix of cancelled trips and short trips | Split by same pickup and dropoff zone; fare and duration | Open |
+| H20 | Records with 7 or more passengers are mostly errors | List the rows | Open |
+| H21 | The fare drop after 2024-12 comes from shorter trip durations | Median duration, speed and fare per minute; by distance bucket | Open |
+| H22 | Tips are recorded for credit-card payments only | Tips by `payment_type` | Open |
+
