@@ -1,4 +1,4 @@
--- SQL checks (round 3) for hypotheses H23 to H29 in docs/data_findings.md.
+-- SQL checks (round 3) for hypotheses H23 to H31 in docs/data_findings.md.
 -- Run with:  python src/run_sql.py sql/03_amount_and_reversal_checks.sql
 -- The views `trips` (all monthly files stacked) and `zones` are created by src/run_sql.py.
 
@@ -112,7 +112,20 @@ GROUP BY VendorID
 ORDER BY VendorID;
 
 -- H27: rows that are identical in every column.
-SELECT (SELECT count(*) FROM trips) - (SELECT count(*) FROM (SELECT DISTINCT * FROM trips)) AS fully_duplicated_rows;
+-- Identical rows also share the trip key, so only rows with a repeated key are compared in full.
+WITH repeated_keys AS (
+    SELECT VendorID, tpep_pickup_datetime, tpep_dropoff_datetime, PULocationID, DOLocationID
+    FROM trips
+    GROUP BY ALL
+    HAVING count(*) > 1
+),
+candidates AS (
+    SELECT t.*
+    FROM trips t
+    SEMI JOIN repeated_keys USING (VendorID, tpep_pickup_datetime, tpep_dropoff_datetime, PULocationID, DOLocationID)
+)
+SELECT (SELECT count(*) FROM candidates) AS rows_with_repeated_key,
+       (SELECT count(*) FROM candidates) - (SELECT count(*) FROM (SELECT DISTINCT * FROM candidates)) AS fully_duplicated_rows;
 
 -- H28: trips picked up on 2025-01-04 that carry cbd_congestion_fee: did they end on 2025-01-05?
 SELECT count(*) AS trips_with_fee,
@@ -164,4 +177,33 @@ SELECT payment_type, count(*) AS trips, round(median(trip_distance), 1) AS media
 FROM trips
 WHERE trip_distance > 100
 GROUP BY payment_type
+ORDER BY trips DESC;
+
+-- H30: implied average speed (distance divided by duration) as an alternative to a fixed distance limit.
+SELECT CASE WHEN mph <= 60 THEN '1) up to 60 mph'
+            WHEN mph <= 80 THEN '2) 60 to 80 mph'
+            WHEN mph <= 100 THEN '3) 80 to 100 mph'
+            ELSE '4) over 100 mph' END AS implied_speed,
+       count(*) AS trips,
+       count(*) FILTER (WHERE trip_distance > 100) AS over_100_miles,
+       round(median(trip_distance), 2) AS median_miles,
+       round(median(minutes), 2) AS median_minutes
+FROM (
+    SELECT trip_distance,
+           epoch(tpep_dropoff_datetime - tpep_pickup_datetime) / 60.0 AS minutes,
+           trip_distance / (epoch(tpep_dropoff_datetime - tpep_pickup_datetime) / 3600.0) AS mph
+    FROM trips
+    WHERE tpep_dropoff_datetime > tpep_pickup_datetime
+)
+GROUP BY implied_speed
+ORDER BY implied_speed;
+
+-- H31: summary of the records with 7 or more passengers listed in H20.
+SELECT VendorID, RatecodeID, count(*) AS trips,
+       count(*) FILTER (WHERE trip_distance < 1) AS under_1_mile,
+       count(*) FILTER (WHERE tpep_dropoff_datetime - tpep_pickup_datetime < INTERVAL 3 MINUTE) AS under_3_minutes,
+       count(*) FILTER (WHERE abs(fare_amount) BETWEEN 70 AND 100) AS fare_70_to_100
+FROM trips
+WHERE passenger_count >= 7
+GROUP BY ALL
 ORDER BY trips DESC;

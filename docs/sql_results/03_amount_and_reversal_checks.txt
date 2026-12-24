@@ -76,9 +76,10 @@ H26c: which vendors send negative totals?
         7    5856               0
 ====================================================================================================
 H27: rows that are identical in every column.
+Identical rows also share the trip key, so only rows with a repeated key are compared in full.
 ----------------------------------------------------------------------------------------------------
- fully_duplicated_rows
-                     0
+ rows_with_repeated_key  fully_duplicated_rows
+                 326253                      0
 ====================================================================================================
 H28: trips picked up on 2025-01-04 that carry cbd_congestion_fee: did they end on 2025-01-05?
 ----------------------------------------------------------------------------------------------------
@@ -119,3 +120,16 @@ H29c: trips over 100 miles: which payment types, and is the fare plausible for a
             2     45         133.5       550.00           158.0
             4     14         145.8         0.00           153.9
             3      5         116.0       411.10           191.3
+====================================================================================================
+H30: implied average speed (distance divided by duration) as an alternative to a fixed distance limit.
+----------------------------------------------------------------------------------------------------
+   implied_speed    trips  over_100_miles  median_miles  median_minutes
+ 1) up to 60 mph 10709176              88          1.69           12.50
+ 2) 60 to 80 mph      640              10          6.70            6.02
+3) 80 to 100 mph      266               0          9.16            6.07
+ 4) over 100 mph     2620             365          4.60            0.35
+====================================================================================================
+H31: summary of the records with 7 or more passengers listed in H20.
+----------------------------------------------------------------------------------------------------
+ VendorID  RatecodeID  trips  under_1_mile  under_3_minutes  fare_70_to_100
+        2           5     52            36               36              47
