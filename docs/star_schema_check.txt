@@ -1,0 +1,31 @@
+mart.fact_trips against clean.trips
+file_month  fact_rows  rows_difference  amount_difference
+   2023-12    3336750                0               0.00
+   2024-01    2929110                0               0.00
+   2024-02    2971442                0               0.00
+   2024-12    3597863                0               0.00
+   2025-01    3412187                0               0.00
+   2025-02    3522363                0               0.00
+
+Fact table joined to every dimension
+fact_rows  rows_after_all_joins
+ 19769715              19769715
+
+Do the components add up to total_amount?
+vendor_id  flex_fare     trips  pct_components_add_up
+        1      False   4218658                 100.00
+        1       True    430791                  11.84
+        2      False  13370680                  99.79
+        2       True   1741818                  13.13
+        6       True      1912                  35.51
+        7      False      5856                  55.74
+
+Dimensions
+       dimension  rows
+        dim_date   458
+dim_payment_type     7
+   dim_rate_code     8
+      dim_vendor     4
+        dim_zone   265
+
+RESULT: all checks passed
