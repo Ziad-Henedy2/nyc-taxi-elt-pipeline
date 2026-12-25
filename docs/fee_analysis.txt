@@ -1,0 +1,75 @@
+A2: how many zones and trips are compared.
+fee_zones  lowest_pct_with_fee  trips_compared  pct_in_fee_group
+       37                 91.7        15690312              72.7
+
+A3: trips per day against the same weeks one year earlier.
+         included                  trip_group             period  per_day_2023_24  per_day_2024_25  pct_change
+        all trips  starts or ends in fee zone  1) before the fee            86013            94075         9.4
+        all trips  starts or ends in fee zone      2) fee period            70697            84928        20.1
+        all trips                 other trips  1) before the fee            31535            35905        13.9
+        all trips                 other trips      2) fee period            26283            32218        22.6
+   only Flex Fare  starts or ends in fee zone  1) before the fee             5229             9111        74.2
+   only Flex Fare  starts or ends in fee zone      2) fee period             3818            17446       356.9
+   only Flex Fare                 other trips  1) before the fee             1901             3060        61.0
+   only Flex Fare                 other trips      2) fee period             1280             6410       400.7
+without Flex Fare  starts or ends in fee zone  1) before the fee            80783            84964         5.2
+without Flex Fare  starts or ends in fee zone      2) fee period            66879            67482         0.9
+without Flex Fare                 other trips  1) before the fee            29634            32845        10.8
+without Flex Fare                 other trips      2) fee period            25003            25808         3.2
+
+A4: medians against the same weeks one year earlier. Duration and speed are for trips of 1 to 3 miles, so that a
+change in trip length does not look like a change in speed. The median comes from counting equal values, which is
+faster here than sorting all trips.
+              measure           included                  trip_group             period  median_2023_24  median_2024_25  pct_change
+minutes, 1 to 3 miles          all trips  starts or ends in fee zone  1) before the fee           13.62           14.38         5.6
+minutes, 1 to 3 miles          all trips  starts or ends in fee zone      2) fee period           12.02           11.87        -1.2
+minutes, 1 to 3 miles          all trips                 other trips  1) before the fee           10.42           10.87         4.3
+minutes, 1 to 3 miles          all trips                 other trips      2) fee period            9.85           10.18         3.4
+minutes, 1 to 3 miles  without Flex Fare  starts or ends in fee zone  1) before the fee           13.62           14.37         5.5
+minutes, 1 to 3 miles  without Flex Fare  starts or ends in fee zone      2) fee period           11.98           11.82        -1.3
+minutes, 1 to 3 miles  without Flex Fare                 other trips  1) before the fee           10.37           10.80         4.1
+minutes, 1 to 3 miles  without Flex Fare                 other trips      2) fee period            9.80            9.97         1.7
+    mph, 1 to 3 miles          all trips  starts or ends in fee zone  1) before the fee            7.67            7.25        -5.5
+    mph, 1 to 3 miles          all trips  starts or ends in fee zone      2) fee period            8.61            8.74         1.5
+    mph, 1 to 3 miles          all trips                 other trips  1) before the fee            9.32            8.93        -4.2
+    mph, 1 to 3 miles          all trips                 other trips      2) fee period            9.83            9.63        -2.0
+    mph, 1 to 3 miles  without Flex Fare  starts or ends in fee zone  1) before the fee            7.65            7.21        -5.8
+    mph, 1 to 3 miles  without Flex Fare  starts or ends in fee zone      2) fee period            8.60            8.65         0.6
+    mph, 1 to 3 miles  without Flex Fare                 other trips  1) before the fee            9.32            8.89        -4.6
+    mph, 1 to 3 miles  without Flex Fare                 other trips      2) fee period            9.83            9.57        -2.6
+           total paid          all trips  starts or ends in fee zone  1) before the fee           23.00           23.52         2.3
+           total paid          all trips  starts or ends in fee zone      2) fee period           21.00           21.05         0.2
+           total paid          all trips                 other trips  1) before the fee           18.50           18.90         2.2
+           total paid          all trips                 other trips      2) fee period           18.17           17.90        -1.5
+           total paid  without Flex Fare  starts or ends in fee zone  1) before the fee           22.70           23.16         2.0
+           total paid  without Flex Fare  starts or ends in fee zone      2) fee period           21.00           21.35         1.7
+           total paid  without Flex Fare                 other trips  1) before the fee           18.48           18.52         0.2
+           total paid  without Flex Fare                 other trips      2) fee period           18.12           18.00        -0.7
+
+A5: what passengers paid per day (total_amount, tips and fees included), and the average per trip.
+                trip_group             period  paid_per_day_2023_24  paid_per_day_2024_25  pct_change  pct_change_without_flex  per_trip_2023_24  per_trip_2024_25
+starts or ends in fee zone  1) before the fee               2521856               2806438        11.3                      7.4             29.32             29.83
+starts or ends in fee zone      2) fee period               1884195               2170246        15.2                      1.2             26.65             25.55
+               other trips  1) before the fee                890080               1034030        16.2                     13.5             28.22             28.80
+               other trips      2) fee period                740223                844936        14.1                      1.1             28.16             26.23
+
+A6: Flex Fare next to the other trips in the fee period of 2025.
+   measure  median_flex_fare  median_other_trips
+     miles              2.27                1.61
+   minutes             14.05               11.38
+total paid             19.22               20.50
+
+A7: is the change in speed there every week? Change of the median mph against the same week one year earlier,
+trips of 1 to 3 miles, without Flex Fare.
+           period  week  pct_change_fee_zone  pct_change_other_trips  difference
+1) before the fee     1                 -2.8                    -3.2         0.4
+1) before the fee     2                 -7.3                    -4.0        -3.3
+1) before the fee     3                 -6.9                    -6.6        -0.3
+    2) fee period     1                  1.1                    -2.8         3.9
+    2) fee period     2                  0.7                    -3.6         4.3
+    2) fee period     3                  4.0                    -0.2         4.3
+    2) fee period     4                  1.9                    -0.8         2.7
+    2) fee period     5                  0.0                    -2.8         2.8
+    2) fee period     6                 -3.1                    -5.2         2.1
+    2) fee period     7                 -0.3                    -2.6         2.2
+
