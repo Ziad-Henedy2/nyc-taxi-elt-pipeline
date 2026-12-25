@@ -2,7 +2,7 @@
 
 An ELT pipeline over New York City yellow taxi trip records. Raw monthly files are extracted and loaded unchanged into PostgreSQL staging tables, then validated and transformed inside the database into a star schema for analysis.
 
-> **Status:** work in progress. Extraction, profiling, the SQL checks and the load into PostgreSQL staging are done; transformation and analytics are planned (see [Roadmap](#roadmap)).
+> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL and cleaning are done; the star schema and the analysis are planned (see [Roadmap](#roadmap)).
 
 The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee.
 
@@ -43,8 +43,10 @@ The steps in the order they were done:
 | 5 | Add the same months one year earlier and check that the findings hold | `python src/run_sql.py sql/04_comparison_months.sql` | findings, section 13 |
 | 6 | Load the files unchanged into PostgreSQL | `python src/load_staging.py` | `staging.yellow_trips`, 20,069,857 rows |
 | 7 | Compare the loaded tables with the files | `python src/check_staging.py` | [docs/staging_check.txt](docs/staging_check.txt), no differences |
+| 8 | Measure the candidate cleaning rules, then split the rows into kept and rejected | `python src/clean_trips.py` | `clean.trips`, 19,769,715 rows, and `clean.rejected_trips`, 300,142 rows |
+| 9 | Check that no row and no amount got lost | `python src/check_clean.py` | [docs/cleaning_report.txt](docs/cleaning_report.txt), all checks passed |
 
-Planned: invalid rows go to a rejected-rows table with the reason instead of being deleted; the rest goes to a star schema, `fact_trips` (one row per trip) with zone, date/time, payment type, rate code and weather dimensions; the analytical queries run on that schema.
+Planned: the kept rows go to a star schema, `fact_trips` (one row per trip) with zone, date/time, payment type, rate code and weather dimensions; the analytical queries run on that schema.
 
 DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so the content was known before any table was designed.
 
@@ -67,6 +69,27 @@ The raw files are profiled first (`src/profile_raw.py`, no column names in the c
 - **New columns stop the load.** A column that staging does not know raises an error instead of being dropped silently.
 - **The content is checked, not only the count.** `src/check_staging.py` compares every column of every month with the source file (non-null count, sum, minimum, maximum); the result is in [docs/staging_check.txt](docs/staging_check.txt).
 
+## Cleaning
+
+A trip is rejected only if it cannot be placed in time or its amount cannot be used. If a single value is impossible, that value becomes NULL and the trip stays. Rejected rows keep their original values and a reason; nothing is deleted, and staging is not changed.
+
+| Rejected because | Rows |
+|------------------|------|
+| Negative total that reverses another row of the same trip | 261,002 |
+| Negative total without an original | 39,100 |
+| Picked up more than one day outside the month of the file | 22 |
+| Fare above 500 for less than 20 miles without a negotiated rate | 18 |
+
+| Kept, but changed or marked | Rows |
+|-----------------------------|------|
+| Charged and then reversed: `is_reversed`, to be left out of revenue (7,147,732.60 in total) | 261,001 |
+| No distance, same zone, under one minute: `is_likely_cancelled` | 123,744 |
+| Distance set to NULL: not recorded, or above 100 mph | 325,883 |
+| Duration set to NULL: zero, negative, above 10 hours, or above 100 mph for 100 miles or less | 25,899 |
+| Passenger count set to NULL: 0 or above 6 | 184,975 |
+
+The rules are in `sql/clean_month.sql`; the evidence for each one is in the findings, sections 12 and 14. Known limits: a real trip longer than 10 hours loses its duration, and a reversal is treated as complete even when its amount differs from the original.
+
 ## Repository layout
 
 ```
@@ -77,8 +100,11 @@ src/run_sql.py         runs a file of SQL checks on the raw files with DuckDB
 sql/0*.sql             the checks, one file per round
 src/load_staging.py    loads the raw files into PostgreSQL staging
 src/check_staging.py   compares staging with the raw files
+src/clean_trips.py     splits staging into kept and rejected trips
+src/check_clean.py     checks the clean tables and reports what each rule did
 src/db.py              database connection from .env
 sql/create_staging.sql staging tables and load log
+sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
 docs/data_findings.md  findings, hypotheses and their results
 docs/sql_results/      output of the checks
 docs/profile_output.txt, docs/profiles/   profiling output
@@ -100,6 +126,8 @@ createdb -U postgres nyc_taxi
 cp .env.example .env             # then set PGPASSWORD in .env
 python src/load_staging.py       # loads every file that is not loaded yet
 python src/check_staging.py      # compares the tables with the files
+python src/clean_trips.py        # applies the cleaning rules
+python src/check_clean.py        # checks the result
 ```
 
 ## Roadmap
@@ -108,7 +136,7 @@ python src/check_staging.py      # compares the tables with the files
 - [x] Profile the raw data and document findings and hypotheses
 - [x] Verify the hypotheses with SQL and compare them with the official data dictionary
 - [x] Load raw files into PostgreSQL staging tables, with a load log
-- [ ] Validation rules with a rejected-rows table
+- [x] Validation rules with a rejected-rows table
 - [ ] Star schema
 - [ ] Weather enrichment from the Open-Meteo API
 - [ ] Analytical queries and tests
