@@ -4,7 +4,7 @@ An ELT pipeline over New York City yellow taxi trip records. Raw monthly files a
 
 > **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema and the analysis of the project question are done; weather data and tests are planned (see [Roadmap](#roadmap)).
 
-The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee.
+The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee. The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th Street down ([MTA](https://www.mta.info/fares-tolls/tolls/congestion-relief-zone/about)).
 
 ## Result
 
@@ -23,7 +23,7 @@ Change against the same weeks one year earlier, for trips that start or end in t
 - **The number of trips did not fall behind.** Fee zone trips grew more slowly than the others before the fee as well.
 - **Most of the growth is Flex Fare**, trips with a price agreed in an app before the ride. They grew in both groups, so counting them without a separate line would look like an effect of the fee.
 
-This is a comparison, not proof that the fee caused the difference: there are only three weeks before the fee, and trips outside the zone may be affected by it too. Queries in `sql/fee_analysis.sql`, full output in [docs/fee_analysis.txt](docs/fee_analysis.txt), discussion in the findings, section 16.
+This is a comparison, not proof that the fee caused the difference: there are only three weeks before the fee, and 9.3% of the other trips pay it too, probably because they pass through the zone. Queries in `sql/fee_analysis.sql`, full output in [docs/fee_analysis.txt](docs/fee_analysis.txt), discussion in the findings, section 16.
 
 ## Why ELT
 
