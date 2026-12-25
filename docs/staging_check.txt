@@ -1,0 +1,7 @@
+2023-12  file 3,376,567  staging 3,376,567  columns 19  values compared 42  different 0
+2024-01  file 2,964,624  staging 2,964,624  columns 19  values compared 42  different 0
+2024-02  file 3,007,526  staging 3,007,526  columns 19  values compared 42  different 0
+2024-12  file 3,668,371  staging 3,668,371  columns 19  values compared 42  different 0
+2025-01  file 3,475,226  staging 3,475,226  columns 20  values compared 44  different 0
+2025-02  file 3,577,543  staging 3,577,543  columns 20  values compared 44  different 0
+rows in staging.yellow_trips: 20,069,857
