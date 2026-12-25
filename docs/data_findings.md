@@ -276,3 +276,24 @@ Queries in `sql/03_amount_and_reversal_checks.sql`, output in `docs/sql_results/
 
 - **Observed**: 365 of the 463 trips over 100 miles imply an average speed above 100 mph. Among the other 98 are long trips with a matching fare, for example 255.33 miles for 2,450.90 with `RatecodeID` 4. A fixed distance limit would reject both.
 - **Observed**: fares above 1,000 include such long trips, and also three trips of 1.6 to 2.2 miles with fares of 863,372.12, 132,531.36 and 3,033.10.
+
+## 13. The same months one year earlier (fourth round)
+
+Sections 1 to 12 cover 2024-12 to 2025-02. To compare the months around the start of the congestion fee with the same season, 2023-12, 2024-01 and 2024-02 were added: 3,376,567, 2,964,624 and 3,007,526 trips, 20,069,857 trips over the six files. Queries in `sql/04_comparison_months.sql`, output in `docs/sql_results/04_comparison_months.txt`, profiles in `docs/profiles/`.
+
+- **Observed**: the three files have the same 19 columns, types and names as 2024-12.
+- **Observed (H32)**: `passenger_count` is NULL on exactly the `payment_type = 0` trips in all six files.
+- **Observed (H33)**: vendor 1 includes the fees in `extra` in all six files (100.00% match). For vendor 2, 98.65% to 99.86% of the trips match with the fees added.
+- **Observed (H34)**: all negative totals come from vendor 2, and 83.33% to 88.77% of them per file have a positive record of the same trip.
+- **Observed (H35)**: a negative fare with a total of 0 or more is rare before 2025 (2,064 to 8,524 rows per file) and frequent after (81,402 and 127,864).
+
+Rows per month (reversal rows included), with and without `payment_type = 0`:
+
+| Month | 2023-24 | 2024-25 | Change | 2023-24 without type 0 | 2024-25 without type 0 | Change |
+|-------|---------|---------|--------|------------------------|------------------------|--------|
+| December | 3,376,567 | 3,668,371 | +8.6% | 3,196,564 | 3,342,080 | +4.6% |
+| January | 2,964,624 | 3,475,226 | +17.2% | 2,824,462 | 2,935,077 | +3.9% |
+| February | 3,007,526 | 3,577,543 | +19.0% | 2,821,916 | 2,770,606 | -1.8% |
+
+- **Observed**: most of the growth in January and all of the growth in February is in `payment_type = 0`. December is before the fee. February 2024 has 29 days, February 2025 has 28.
+- **Consequence**: a comparison of total trips has to show `payment_type = 0` separately, otherwise a change in that group reads as an effect of the fee.
