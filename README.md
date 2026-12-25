@@ -54,7 +54,7 @@ DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so th
 
 The raw files are profiled first (`src/profile_raw.py`, no column names in the code), then each hypothesis is tested with SQL and compared with the official TLC data dictionary. The full record is in [docs/data_findings.md](docs/data_findings.md). The findings that affect the design:
 
-- **Fees are stored differently per vendor.** Vendor 1 already includes the congestion, airport and CBD fees in `extra`; vendor 2 does not. Summing the amount columns over all vendors counts the vendor 1 fees twice.
+- **Fees are stored differently per vendor.** Vendor 1 already includes the congestion, airport and CBD fees in `extra`; vendor 2 does not. Summing the amount columns over all vendors counts the vendor 1 fees twice. A worked example is in [docs/problems_solved.md](docs/problems_solved.md).
 - **Reversed trips are two rows.** In the three months from 2024-12, 188,712 rows have a negative total, all from vendor 2, and 86% of them have a positive record of the same trip.
 - **Missing values are not random.** Passenger count, rate code and three other columns are NULL on the trips with `payment_type = 0`. Their share grows from 5.33% in 2023-12 to 22.56% in 2025-02, so totals per month mix two different groups.
 - **A distance limit alone would reject real trips.** In the same months, 365 of the 463 trips over 100 miles imply a speed above 100 mph; others are long trips with a matching fare.
@@ -106,6 +106,7 @@ src/db.py              database connection from .env
 sql/create_staging.sql staging tables and load log
 sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
 docs/data_findings.md  findings, hypotheses and their results
+docs/problems_solved.md   three problems, how they were found and solved
 docs/sql_results/      output of the checks
 docs/profile_output.txt, docs/profiles/   profiling output
 ```
@@ -116,7 +117,7 @@ docs/profile_output.txt, docs/profiles/   profiling output
 pip install -r requirements.txt
 python download_data.py          # downloads the trip files into data/raw
 python src/profile_raw.py        # profiles every file in data/raw
-python src/run_sql.py sql/01_hypothesis_checks.sql              # same for the 02 to 05 files
+python src/run_sql.py sql/01_hypothesis_checks.sql              # same for the 02 to 06 files
 ```
 
 The next steps need a running PostgreSQL (tested with version 17) and an empty database:
