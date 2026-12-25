@@ -90,7 +90,7 @@ docs/profile_output.txt, docs/profiles/   profiling output
 pip install -r requirements.txt
 python download_data.py          # downloads the trip files into data/raw
 python src/profile_raw.py        # profiles every file in data/raw
-python src/run_sql.py sql/01_hypothesis_checks.sql              # same for the 02 to 04 files
+python src/run_sql.py sql/01_hypothesis_checks.sql              # same for the 02 to 05 files
 ```
 
 The next steps need a running PostgreSQL (tested with version 17) and an empty database:

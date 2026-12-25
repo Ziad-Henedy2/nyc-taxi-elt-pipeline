@@ -297,3 +297,17 @@ Rows per month (reversal rows included), with and without `payment_type = 0`:
 
 - **Observed**: most of the growth in January and all of the growth in February is in `payment_type = 0`. December is before the fee. February 2024 has 29 days, February 2025 has 28.
 - **Consequence**: a comparison of total trips has to show `payment_type = 0` separately, otherwise a change in that group reads as an effect of the fee.
+
+## 14. What the unusual rows look like (fifth round)
+
+All six months. Queries in `sql/05_validation_rules.sql`, output in `docs/sql_results/05_validation_rules.txt`. The rules themselves are not decided here.
+
+- **Observed (V1)**: 163 trips were picked up outside the month of their file. 141 of them are within one day of it; 22 are further away (2002-12-31 to 2025-03-23).
+- **Observed (V2)**: 7,526 trips last 23 to 24 hours, more than the 3,866 that last 3 to 23 hours. Their median distance is 1.85 miles and their median fare 14.90, close to those of normal trips (1.70 miles, 13.50).
+- **Hypothesis**: in the 23 to 24 hour trips the dropoff time is wrong, not the trip.
+- **Observed (V2)**: the 446 trips with a dropoff before the pickup have a median distance of 5.21 miles and a median total of 24.90; 397 of them have `payment_type = 0`. The 10,740 trips with zero duration have a median distance of 0.62 miles and a median fare of 11.16.
+- **Observed (V3)**: 5,893 trips imply more than 100 mph. For the 473 over 100 miles the duration and fare look normal (medians 19.00 minutes and 19.22), so the distance is the wrong value. 4,770 others last under 1 minute, and the data does not say whether the distance or the time is wrong.
+- **Observed (V4)**: 18 trips have a fare above 500 for less than 20 miles without a negotiated rate. Two of them hold 995,935.78 of `total_amount`.
+- **Observed (V5)**: of the 468,043 trips with zero distance, 144,621 stay in the same zone for under 1 minute (median fare 3.00, median duration 0.18 minutes) and 278,315 change zone and last 1 minute or more (median 15.62 minutes, fare 16.30).
+- **Observed (V7)**: of the 300,103 rows with a negative total, 261,003 have a positive record of the same trip and 39,100 do not. The positive records add up to 7,148,429, so keeping them as normal trips would overstate revenue by that amount.
+- **Observed (V8)**: `passenger_count` is 0 on 184,813 rows and above 6 on 207; `RatecodeID` is 99 on 205,232.
