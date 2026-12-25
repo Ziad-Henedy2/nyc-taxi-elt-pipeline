@@ -167,7 +167,7 @@ Source: `sql/01_hypothesis_checks.sql`, output in `docs/sql_results/01_hypothesi
 
 ## 9. Official data dictionary
 
-Source: TLC "Data Dictionary - Yellow Taxi Trip Records" (PDF, nyc.gov). Meanings below are paraphrased from it.
+Source: TLC "Data Dictionary - Yellow Taxi Trip Records" (PDF, nyc.gov), version of 5 November 2026. Meanings below are paraphrased from it.
 
 | Column | Dictionary says | Compared with the data |
 |--------|-----------------|------------------------|
@@ -176,9 +176,18 @@ Source: TLC "Data Dictionary - Yellow Taxi Trip Records" (PDF, nyc.gov). Meaning
 | `payment_type` | 0 Flex Fare, 1 credit card, 2 cash, 3 no charge, 4 dispute, 5 unknown, 6 voided | Values 0 to 5 observed, 6 absent; 3 and 4 hold the most negative fares |
 | `store_and_fwd_flag` | record held in the vehicle because there was no server connection | Matches the values Y and N |
 | `cbd_congestion_fee` | MTA Congestion Relief Zone fee, starting 2025-01-05 | Matches H8 |
-| `Airport_fee` | applies to pickups at LaGuardia and JFK | To test (H18) |
-| `tip_amount` | credit-card tips only | To test (H22) |
+| `Airport_fee` | applies to pickups at LaGuardia and JFK | 96% of the rows with a fee start there (H18) |
+| `tip_amount` | credit-card tips only | Matches: 0.05% of the cash trips have a tip (H22) |
 | `passenger_count` | number of passengers in the vehicle | Zeros come mostly from vendor 1 |
+| `trip_distance` | miles reported by the taximeter | Zero and impossible values exist (H2, H30) |
+| `fare_amount` | time-and-distance fare calculated by the meter | Rate code 2 has a flat fare of 70 (S4) |
+| `extra` | miscellaneous extras and surcharges | Does not say that vendor 1 includes the fee columns here (H23) |
+| `mta_tax` | tax triggered by the metered rate in use | Not tested |
+| `tolls_amount` | all tolls paid in the trip | Not tested |
+| `improvement_surcharge` | charged at the start of the trip, since 2015 | Values -1.0 to 1.0 |
+| `congestion_surcharge` | New York State congestion surcharge, separate from `cbd_congestion_fee` | NULL for `payment_type` 0 |
+| `total_amount` | total charged to the passenger, without cash tips | Used for revenue |
+| `request_source` | origin of an e-hail request | Not in the six files used here; the loader stops if a file has it |
 
 The dictionary does not explain why `payment_type = 0` rows have no passenger or rate code, nor why `total_amount` does not add up.
 
