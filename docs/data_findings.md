@@ -312,3 +312,15 @@ All six months. Queries in `sql/05_validation_rules.sql`, output in `docs/sql_re
 - **Observed (V7)**: of the 300,103 rows with a negative total, 261,003 have a positive record of the same trip and 39,100 do not. The positive records add up to 7,148,429, so keeping them as normal trips would overstate revenue by that amount.
 - **Observed (V8)**: `passenger_count` is 0 on 184,813 rows and above 6 on 207; `RatecodeID` is 99 on 205,232.
 - **Observed (X1, X2)**: `extra` is 0.00 on 6.93% of the vendor 1 trips and on 51.00% of the vendor 2 trips. Without the three fee columns, the vendor 1 share becomes 55.10%, and both vendors have the same six most frequent values (`sql/06_extra_by_vendor.sql`; `payment_type` 0 and negative totals left out).
+
+## 15. Which columns go together with a different kind of trip
+
+Queries in `sql/07_what_shapes_a_trip.sql`, output in `docs/sql_results/07_what_shapes_a_trip.txt`. S2 to S9 use the 19,097,270 trips with a positive fare, distance and duration, up to 10 hours and 100 mph.
+
+- **Observed (S1)**: distinct values: 4 vendors, 7 rate codes, 6 payment types, 2 store-and-forward flags, 10 passenger counts, 263 pickup zones, 261 dropoff zones.
+- **Observed (S2)**: share of the variation in fare that goes with each column alone: pickup zone 31.9%, pickup borough 28.1%, dropoff zone 26.2%, rate code 24.4%, dropoff borough 20.3%. Passenger count, payment type, store-and-forward flag, month, hour, weekday and vendor are each below 1%. The shares overlap (an airport zone and rate code 2 describe the same trips) and must not be added up.
+- **Observed (S4)**: rate code 2 has a fare of exactly 70 on 100.0% of its trips; its median distance is 17.91 miles against 1.60 for rate code 1.
+- **Observed (S5)**: payment type hardly changes distance or fare but changes the tip: 94.8% of type 1 trips have one, 0.0% of type 2.
+- **Observed (S9)**: the hour changes the speed more than the distance: median 16.5 mph at 5:00 and 8.2 mph at 14:00 and 15:00.
+- **Observed (S10)**: vendor 7 records the same pickup and dropoff time on all of its 5,856 trips, so it has no usable duration. Vendor 6 has a median fare of 2.90 with a median total of 34.38.
+- These are associations. They do not show that a column causes the difference.
