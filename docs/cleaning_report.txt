@@ -1,0 +1,25 @@
+Rows and total_amount: staging against kept + rejected
+file_month  staging_rows     kept  rejected  pct_rejected  rows_missing  amount_missing
+   2023-12       3376567  3336750     39817          1.18             0            0.00
+   2024-01       2964624  2929110     35514          1.20             0            0.00
+   2024-02       3007526  2971442     36084          1.20             0            0.00
+   2024-12       3668371  3597863     70508          1.92             0            0.00
+   2025-01       3475226  3412187     63039          1.81             0            0.00
+   2025-02       3577543  3522363     55180          1.54             0            0.00
+
+Rejected rows by reason
+                  reject_reason    rows  total_amount
+        reversal_of_another_row  261002   -7123027.01
+negative_total_without_original   39100    -884283.39
+     pickup_far_from_file_month      22       1066.78
+                impossible_fare      18    1035833.74
+
+Kept rows: values set to NULL and marks
+kept_rows  duration_null  distance_null  passengers_set_to_null  likely_cancelled  reversed  reversed_amount
+ 19769715          25899         325883                  184975            123744    261001       7147732.60
+
+Reversal pairs
+ pairs  negative_row_not_rejected  original_not_marked  original_rejected
+261003                          0                    0                  2
+
+RESULT: all checks passed
