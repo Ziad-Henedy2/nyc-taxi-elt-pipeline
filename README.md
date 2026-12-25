@@ -2,9 +2,28 @@
 
 An ELT pipeline over New York City yellow taxi trip records. Raw monthly files are extracted and loaded unchanged into PostgreSQL staging tables, then validated and transformed inside the database into a star schema for analysis.
 
-> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning and the star schema are done; weather data and the analysis are planned (see [Roadmap](#roadmap)).
+> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema and the analysis of the project question are done; weather data and tests are planned (see [Roadmap](#roadmap)).
 
 The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee.
+
+## Result
+
+Change against the same weeks one year earlier, for trips that start or end in the fee zone and for all other trips:
+
+| | Fee zone, before the fee | Fee zone, with the fee | Other trips, before the fee | Other trips, with the fee |
+|---|---|---|---|---|
+| Trips per day | +9.4% | +20.1% | +13.9% | +22.6% |
+| Trips per day, without Flex Fare | +5.2% | +0.9% | +10.8% | +3.2% |
+| Paid per day, without Flex Fare | +7.4% | +1.2% | +13.5% | +1.1% |
+| Median speed, 1 to 3 miles, without Flex Fare | -5.8% | +0.6% | -4.6% | -2.6% |
+
+"Before the fee" is 3 weeks in December, "with the fee" is 7 weeks in January and February.
+
+- **Speed is where the fee zone differs.** In each of the 7 weeks its change in speed was 2.1 to 4.3 percentage points better than for the other trips. In the 3 weeks before the fee it was not (0.4, -3.3 and -0.3).
+- **The number of trips did not fall behind.** Fee zone trips grew more slowly than the others before the fee as well.
+- **Most of the growth is Flex Fare**, trips with a price agreed in an app before the ride. They grew in both groups, so counting them without a separate line would look like an effect of the fee.
+
+This is a comparison, not proof that the fee caused the difference: there are only three weeks before the fee, and trips outside the zone may be affected by it too. Queries in `sql/fee_analysis.sql`, full output in [docs/fee_analysis.txt](docs/fee_analysis.txt), discussion in the findings, section 16.
 
 ## Why ELT
 
@@ -47,8 +66,9 @@ The steps in the order they were done:
 | 9 | Check that no row and no amount got lost | `python src/check_clean.py` | [docs/cleaning_report.txt](docs/cleaning_report.txt), all checks passed |
 | 10 | Build the star schema | `python src/build_mart.py` | `mart.fact_trips`, 19,769,715 rows, and five dimensions |
 | 11 | Check it against the clean trips | `python src/check_mart.py` | [docs/star_schema_check.txt](docs/star_schema_check.txt), all checks passed |
+| 12 | Compare trips in the fee zone with the others, before and after the fee | `python src/run_analysis.py` | [docs/fee_analysis.txt](docs/fee_analysis.txt) |
 
-Planned: hourly weather, and the queries that answer the project question on the star schema.
+Planned: hourly weather and tests.
 
 DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so the content was known before any table was designed.
 
@@ -125,10 +145,12 @@ src/clean_trips.py     splits staging into kept and rejected trips
 src/check_clean.py     checks the clean tables and reports what each rule did
 src/build_mart.py      builds the star schema
 src/check_mart.py      checks the star schema against the clean trips
+src/run_analysis.py    answers the project question on the star schema
 src/db.py              database connection from .env
 sql/create_staging.sql staging tables and load log
 sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
 sql/create_mart.sql, sql/fact_month.sql   star schema
+sql/fee_analysis.sql   queries behind the result
 docs/data_findings.md  findings, hypotheses and their results
 docs/problems_solved.md   problems met, how they were found and solved
 docs/sql_results/      output of the checks
@@ -155,6 +177,7 @@ python src/clean_trips.py        # applies the cleaning rules
 python src/check_clean.py        # checks the result
 python src/build_mart.py         # builds the star schema
 python src/check_mart.py         # checks it
+python src/run_analysis.py       # answers the project question
 ```
 
 ## Roadmap
@@ -165,8 +188,9 @@ python src/check_mart.py         # checks it
 - [x] Load raw files into PostgreSQL staging tables, with a load log
 - [x] Validation rules with a rejected-rows table
 - [x] Star schema
+- [x] Analytical queries for the project question
 - [ ] Weather enrichment from the Open-Meteo API
-- [ ] Analytical queries and tests
+- [ ] Tests
 
 ## Tech
 

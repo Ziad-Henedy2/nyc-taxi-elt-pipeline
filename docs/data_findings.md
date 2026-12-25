@@ -333,3 +333,23 @@ Queries in `sql/07_what_shapes_a_trip.sql`, output in `docs/sql_results/07_what_
 - **Observed (S9)**: the hour changes the speed more than the distance: median 16.5 mph at 5:00 and 8.2 mph at 14:00 and 15:00.
 - **Observed (S10)**: vendor 7 records the same pickup and dropoff time on all of its 5,856 trips, so it has no usable duration. Vendor 6 has a median fare of 2.90 with a median total of 34.38.
 - These are associations. They do not show that a column causes the difference.
+
+## 16. The project question: what changed after the congestion zone fee
+
+Queries in `sql/fee_analysis.sql`, output in `docs/fee_analysis.txt`. Trips are compared with the same weeks one year earlier, in whole weeks: 3 weeks before Christmas, when neither year had the fee, and 7 weeks from early January, when only 2025 had it. Reversed and likely cancelled trips are left out.
+
+- **Observed (A0, A2)**: on trips that start and end in the same zone, 37 zones carry the fee on 91.7% of the trips or more. They are used as the fee zones, because no column names them. 72.7% of the 15,690,312 trips compared start or end in one of them.
+- **Observed (A3)**: trips per day grew by 20.1% in the fee zones and 22.6% elsewhere. Without Flex Fare the growth is 0.9% and 3.2%.
+- **Observed (A3)**: fee zone trips already grew more slowly than the others in December, before the fee (9.4% against 13.9%). The gap did not widen after the fee started.
+- **Observed (A4, A7)**: on trips of 1 to 3 miles without Flex Fare, the median speed changed by +0.6% in the fee zones and by -2.6% elsewhere. In December both had fallen, by 5.8% and 4.6%. In each of the 7 weeks with the fee, the change in the fee zones was 2.1 to 4.3 percentage points better than elsewhere; in the 3 weeks before it the difference was 0.4, -3.3 and -0.3.
+- **Observed (A5)**: the amount paid per day grew by 15.2% in the fee zones and 14.1% elsewhere, but by 1.2% and 1.1% without Flex Fare. `total_amount` includes tips, tolls and fees, so this is not driver income.
+- **Hypothesis**: the fee made trips in the zone faster. The weekly result is consistent with it, but the two groups also differ in other ways, there are only 3 weeks before the fee to compare with, and the trips outside the zone may be affected by the fee too.
+
+### What `payment_type = 0` is
+
+The dictionary calls it "Flex Fare trip". According to the TLC [rule package](https://rules.cityofnewyork.us/rule/flex-fare-rule-package/), it is a binding price agreed in a licensed e-hail app before the ride instead of the metered fare. It ran as a pilot first and became permanent in September 2024.
+
+- **Observed (A3)**: Flex Fare trips per day grew from 3,818 to 17,446 in the fee zones and from 1,280 to 6,410 elsewhere. It grew in both groups, and it was already growing in December (74.2% and 61.0%).
+- **Observed (A6)**: in the fee period of 2025 a Flex Fare trip has a median of 2.27 miles, 14.05 minutes and 19.22 paid, against 1.61 miles, 11.38 minutes and 20.50 for the other trips.
+- **Hypothesis**: the five empty columns come from the way app trips are recorded. No source was found that explains them.
+- The data does not show whether Flex Fare brought new passengers or moved existing ones from the meter to the app.
