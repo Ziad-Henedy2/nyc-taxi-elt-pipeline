@@ -164,3 +164,23 @@ SELECT period, week, round(max(pct) FILTER (WHERE trip_group <> 'other trips'), 
 FROM changes
 GROUP BY 1, 2
 ORDER BY 1, 2;
+
+-- A8: which trips paid the fee, by where they start and end (from 2025-01-06, the first full day).
+WITH trips AS (
+    SELECT pickup_zone_id IN (SELECT zone_id FROM mart.fee_zones) AS starts_in, dropoff_zone_id IN (SELECT zone_id FROM mart.fee_zones) AS ends_in,
+           count(*) AS trips, count(*) FILTER (WHERE cbd_congestion_fee > 0) AS with_fee
+    FROM mart.fact_trips
+    WHERE pickup_date >= '2025-01-06' AND NOT is_reversed AND NOT is_likely_cancelled
+    GROUP BY 1, 2
+)
+SELECT CASE WHEN starts_in AND ends_in THEN 'inside the fee zone' WHEN starts_in THEN 'leaves the fee zone'
+            WHEN ends_in THEN 'enters the fee zone' ELSE 'starts and ends outside' END AS trip,
+       trips, round(100 * trips / sum(trips) OVER (), 1) AS pct_of_trips, round(100.0 * with_fee / trips, 1) AS pct_with_fee
+FROM trips
+ORDER BY pct_with_fee DESC;
+
+-- A9: the fee zones.
+SELECT zone_id, zone_name, borough, same_zone_trips, pct_with_fee
+FROM mart.fee_zones
+JOIN mart.dim_zone USING (zone_id)
+ORDER BY pct_with_fee, zone_id;

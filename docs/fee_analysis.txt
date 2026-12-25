@@ -73,3 +73,50 @@ trips of 1 to 3 miles, without Flex Fare.
     2) fee period     6                 -3.1                    -5.2         2.1
     2) fee period     7                 -0.3                    -2.6         2.2
 
+A8: which trips paid the fee, by where they start and end (from 2025-01-06, the first full day).
+                   trip    trips  pct_of_trips  pct_with_fee
+    inside the fee zone  2721103          42.6          99.6
+    leaves the fee zone  1014801          15.9          98.4
+    enters the fee zone   880941          13.8          95.9
+starts and ends outside  1766294          27.7           9.3
+
+A9: the fee zones.
+zone_id                       zone_name    borough  same_zone_trips  pct_with_fee
+    232         Two Bridges/Seward Park  Manhattan              325          91.7
+     13               Battery Park City  Manhattan              578          93.8
+     88        Financial District South  Manhattan              199          94.0
+    224  Stuy Town/Peter Cooper Village  Manhattan              110          94.5
+    261              World Trade Center  Manhattan              422          94.8
+    209                         Seaport  Manhattan              138          95.7
+    246       West Chelsea/Hudson Yards  Manhattan             5028          96.6
+     87        Financial District North  Manhattan              710          96.9
+    158   Meatpacking/West Village West  Manhattan             1357          97.9
+     50                    Clinton West  Manhattan              991          98.0
+    125                       Hudson Sq  Manhattan              307          98.4
+    231            TriBeCa/Civic Center  Manhattan             4776          98.4
+    233             UN/Turtle Bay South  Manhattan             1535          98.6
+      4                   Alphabet City  Manhattan              229          98.7
+    137                        Kips Bay  Manhattan             1482          98.7
+    186    Penn Station/Madison Sq West  Manhattan             2141          98.8
+     45                       Chinatown  Manhattan              185          98.9
+    229   Sutton Place/Turtle Bay North  Manhattan             3142          99.0
+    144             Little Italy/NoLiTa  Manhattan             1235          99.1
+    163                   Midtown North  Manhattan             3733          99.1
+     90                        Flatiron  Manhattan             2630          99.2
+    249                    West Village  Manhattan             4780          99.2
+    113         Greenwich Village North  Manhattan             2305          99.3
+    170                     Murray Hill  Manhattan             6152          99.3
+    230       Times Sq/Theatre District  Manhattan             6929          99.3
+    100                Garment District  Manhattan             1436          99.4
+    107                        Gramercy  Manhattan             3884          99.4
+    211                            SoHo  Manhattan              907          99.4
+     48                    Clinton East  Manhattan             7804          99.5
+     68                    East Chelsea  Manhattan             8003          99.5
+    161                  Midtown Center  Manhattan            11497          99.5
+    162                    Midtown East  Manhattan             6171          99.5
+    164                   Midtown South  Manhattan             3031          99.5
+    234                        Union Sq  Manhattan             4907          99.5
+     79                    East Village  Manhattan             8868          99.6
+    114         Greenwich Village South  Manhattan             1920          99.6
+    148                 Lower East Side  Manhattan             2239          99.6
+
