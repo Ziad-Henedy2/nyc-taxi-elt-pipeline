@@ -2,7 +2,7 @@
 
 An ELT pipeline over New York City yellow taxi trip records. Raw monthly files are extracted and loaded unchanged into PostgreSQL staging tables, then validated and transformed inside the database into a star schema for analysis.
 
-> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL and cleaning are done; the star schema and the analysis are planned (see [Roadmap](#roadmap)).
+> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning and the star schema are done; weather data and the analysis are planned (see [Roadmap](#roadmap)).
 
 The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee.
 
@@ -45,8 +45,10 @@ The steps in the order they were done:
 | 7 | Compare the loaded tables with the files | `python src/check_staging.py` | [docs/staging_check.txt](docs/staging_check.txt), no differences |
 | 8 | Measure the candidate cleaning rules, then split the rows into kept and rejected | `python src/clean_trips.py` | `clean.trips`, 19,769,715 rows, and `clean.rejected_trips`, 300,142 rows |
 | 9 | Check that no row and no amount got lost | `python src/check_clean.py` | [docs/cleaning_report.txt](docs/cleaning_report.txt), all checks passed |
+| 10 | Build the star schema | `python src/build_mart.py` | `mart.fact_trips`, 19,769,715 rows, and five dimensions |
+| 11 | Check it against the clean trips | `python src/check_mart.py` | [docs/star_schema_check.txt](docs/star_schema_check.txt), all checks passed |
 
-Planned: the kept rows go to a star schema, `fact_trips` (one row per trip) with zone, date/time, payment type, rate code and weather dimensions; the analytical queries run on that schema.
+Planned: hourly weather, and the queries that answer the project question on the star schema.
 
 DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so the content was known before any table was designed.
 
@@ -90,6 +92,25 @@ A trip is rejected only if it cannot be placed in time or its amount cannot be u
 
 The rules are in `sql/clean_month.sql`; the evidence for each one is in the findings, sections 12 and 14. Known limits: a real trip longer than 10 hours loses its duration, and a reversal is treated as complete even when its amount differs from the original.
 
+## Star schema
+
+```
+                 dim_date
+                    |
+ dim_vendor --- fact_trips --- dim_zone (pickup and dropoff)
+                 |      |
+      dim_rate_code   dim_payment_type
+```
+
+One row of `mart.fact_trips` is one trip.
+
+- **`extra` means the same for every vendor.** The three fee columns are taken out of it for vendor 1, except for `payment_type` 0, where they were never in it. The components then add up to `total_amount` on all vendor 1 trips outside `payment_type` 0.
+- **A missing rate code is a row of its own.** `rate_code_id` -1 is "Not recorded", so an inner join does not lose the trips with `payment_type` 0.
+- **`dim_date` has one row per day**, with the season (2023-24 or 2024-25) and whether the congestion zone fee was active. The pickup hour is a column of the fact table.
+- **Months are swapped in.** A month is built as a separate table, gets its primary and foreign keys, and then replaces the old partition in the same transaction.
+
+`store_and_fwd_flag` and the exact timestamps stay in `clean.trips`; `(file_month, source_row)` leads back to them.
+
 ## Repository layout
 
 ```
@@ -102,11 +123,14 @@ src/load_staging.py    loads the raw files into PostgreSQL staging
 src/check_staging.py   compares staging with the raw files
 src/clean_trips.py     splits staging into kept and rejected trips
 src/check_clean.py     checks the clean tables and reports what each rule did
+src/build_mart.py      builds the star schema
+src/check_mart.py      checks the star schema against the clean trips
 src/db.py              database connection from .env
 sql/create_staging.sql staging tables and load log
 sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
+sql/create_mart.sql, sql/fact_month.sql   star schema
 docs/data_findings.md  findings, hypotheses and their results
-docs/problems_solved.md   three problems, how they were found and solved
+docs/problems_solved.md   problems met, how they were found and solved
 docs/sql_results/      output of the checks
 docs/profile_output.txt, docs/profiles/   profiling output
 ```
@@ -129,6 +153,8 @@ python src/load_staging.py       # loads every file that is not loaded yet
 python src/check_staging.py      # compares the tables with the files
 python src/clean_trips.py        # applies the cleaning rules
 python src/check_clean.py        # checks the result
+python src/build_mart.py         # builds the star schema
+python src/check_mart.py         # checks it
 ```
 
 ## Roadmap
@@ -138,7 +164,7 @@ python src/check_clean.py        # checks the result
 - [x] Verify the hypotheses with SQL and compare them with the official data dictionary
 - [x] Load raw files into PostgreSQL staging tables, with a load log
 - [x] Validation rules with a rejected-rows table
-- [ ] Star schema
+- [x] Star schema
 - [ ] Weather enrichment from the Open-Meteo API
 - [ ] Analytical queries and tests
 

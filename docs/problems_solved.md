@@ -44,3 +44,21 @@ Source: `sql/build_reversal_pairs.sql`, `sql/clean_month.sql`.
 **Rule.** The trip stays and counts for trips and revenue. Only `duration_minutes` becomes NULL, so averages of duration are not affected. The same rule applies to any duration above 10 hours, zero or negative.
 
 Source: `sql/05_validation_rules.sql` (V2), findings section 14.
+
+## 4. Two months built at the same time stopped each other
+
+**What was seen.** The first full build of the star schema failed with `deadlock detected`. Two months run in parallel, and at the end each one replaces its partition of `mart.fact_trips`. That step locks the dimensions (new foreign keys) and the fact table (old partition removed), and each month was waiting for a lock the other one held. PostgreSQL cancelled one of them; its transaction was rolled back, so no data was damaged.
+
+**Solution.** Filling the tables, the long part, still runs in parallel. The swap takes an advisory lock first (`pg_advisory_xact_lock`), so only one month is swapped at a time.
+
+Source: `src/build_mart.py`.
+
+## 5. The calendar lost a day
+
+**What was seen.** A foreign key rejected a trip of 2025-03-01 because the date was not in `dim_date`, although the calendar was generated up to the date of the last trip.
+
+**Cause.** `generate_series` with dates and an interval returns timestamps with time zone. The database runs in the time zone Africa/Cairo, where daylight saving time starts at midnight: on that day 00:00 does not exist, the series moved to 01:00 and stayed there, and the last day fell after the end of the range.
+
+**Solution.** The calendar adds whole numbers of days to a date, which does not depend on a time zone. `dim_date` now has 458 days, one for each day from 2023-11-30 to 2025-03-01. Without the foreign key, the trip would have disappeared in the first join without an error.
+
+Source: `sql/create_mart.sql`.
