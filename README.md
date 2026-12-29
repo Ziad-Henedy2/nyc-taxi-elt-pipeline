@@ -2,7 +2,7 @@
 
 An ELT pipeline over New York City yellow taxi trip records. Raw monthly files are extracted and loaded unchanged into PostgreSQL staging tables, then validated and transformed inside the database into a star schema for analysis.
 
-> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema, hourly weather and the analysis of the project question are done; tests are planned (see [Roadmap](#roadmap)).
+> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema, hourly weather, the analysis of the project question and the tests are done; a final review of the documentation is left.
 
 The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee. The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th Street down ([MTA](https://www.mta.info/fares-tolls/tolls/congestion-relief-zone/about)).
 
@@ -73,7 +73,15 @@ The steps in the order they were done:
 | 15 | Load the weather and add it to the star schema, then run step 11 again | `python src/load_weather.py` | `mart.dim_weather_hour`, 4,486 hours |
 | 16 | Repeat the speed comparison on hours without rain or snow | `python src/run_analysis.py sql/weather_analysis.sql` | [docs/weather_analysis.txt](docs/weather_analysis.txt) |
 
-Planned: tests.
+### Tests
+
+`python -m pytest` runs the real load, cleaning, star schema and weather steps on a few hand-made trips, in a database of its own (`nyc_taxi_test`, created and dropped by the tests). The database with the real trips is not touched.
+
+- `tests/test_cleaning.py`: every cleaning rule on both sides of its limit, for example 600 and 601 minutes.
+- `tests/test_star_schema.py`: one fact row per trip, the meaning of `extra` per vendor, and rain on the hour in which it fell.
+- `tests/test_loading.py`: a second run changes nothing, and a load that fails keeps the old rows.
+
+The tests show that a rule does what it says. The `check_*.py` scripts show that the real data adds up after the rules ran.
 
 DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so the content was known before any table was designed.
 
@@ -157,6 +165,7 @@ src/run_analysis.py    runs an analysis on the star schema (default: the project
 src/load_weather.py    loads the hourly weather and builds its dimension
 src/check_weather_model.py   compares two weather models with a weather station
 src/db.py              database connection from .env
+tests/                 tests and their hand-made trips
 sql/create_staging.sql staging tables and load log
 sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
 sql/create_mart.sql, sql/fact_month.sql   star schema
@@ -191,6 +200,7 @@ python src/load_weather.py       # adds the hourly weather
 python src/check_mart.py         # checks it
 python src/run_analysis.py       # answers the project question
 python src/run_analysis.py sql/weather_analysis.sql   # repeats it on dry hours
+python -m pytest                 # tests the rules in a separate database
 ```
 
 ## Roadmap
@@ -203,7 +213,7 @@ python src/run_analysis.py sql/weather_analysis.sql   # repeats it on dry hours
 - [x] Star schema
 - [x] Analytical queries for the project question
 - [x] Weather enrichment from the Open-Meteo API
-- [ ] Tests
+- [x] Tests
 
 ## Tech
 
