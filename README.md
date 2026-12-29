@@ -4,6 +4,16 @@
 
 The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th Street down ([MTA](https://www.mta.info/fares-tolls/tolls/congestion-relief-zone/about)). December to February with the fee is compared with the same months one year earlier, so the season is not mistaken for the fee.
 
+| | |
+|---|---|
+| **Answer** | Taxi speed held up better in the fee zone than in the rest of the city, also on hours without rain or snow |
+| **Data** | 6 monthly files with 20,069,857 trips, 265 taxi zones, hourly weather |
+| **Model** | Star schema: one fact table with 19,769,715 trips and six dimensions |
+| **Quality** | 300,142 rows rejected with a reason, no row or amount lost, 52 automated tests |
+| **Tools** | Python, SQL, PostgreSQL, DuckDB, pytest |
+
+[Result](#result) · [Data](#data) · [Pipeline](#pipeline) · [Decisions](#decisions) · [Findings](#what-the-data-showed) · [Cleaning](#cleaning) · [Star schema](#star-schema) · [Run it](#run-it) · [Limitations](#limitations)
+
 ## Result
 
 ![Weekly change in median speed for the fee zone and for the other trips. After the fee starts, the fee zone is above the other trips in all seven weeks.](docs/speed_change.svg)
@@ -38,9 +48,18 @@ The raw files are not in the repository; `download_data.py` fetches them.
 
 ## Pipeline
 
-```
-download -> profile and test hypotheses -> staging (unchanged) -> clean trips -----> star schema -> analysis
-                 (DuckDB)                   + load log         \-> rejected trips    + weather
+```mermaid
+flowchart LR
+    source["TLC trip files<br/>taxi zones<br/>Open-Meteo weather"] --> raw["data/raw<br/>files as published"]
+    raw --> explore["DuckDB<br/>profile and test hypotheses"]
+    raw --> staging["staging<br/>unchanged copy<br/>+ load log"]
+    explore -. "cleaning rules" .-> clean
+    subgraph PostgreSQL
+        staging --> clean["clean.trips<br/>19,769,715 rows"]
+        staging --> rejected["clean.rejected_trips<br/>300,142 rows with a reason"]
+        clean --> mart["mart<br/>star schema"]
+    end
+    mart --> analysis["analysis<br/>fee zone against other trips"]
 ```
 
 | Step | Command | Result |
@@ -102,15 +121,43 @@ The rules are in `sql/clean_month.sql`; the evidence for each one is in the find
 
 ## Star schema
 
+```mermaid
+erDiagram
+    dim_date ||--o{ fact_trips : "pickup_date"
+    dim_weather_hour ||--o{ fact_trips : "pickup_date, pickup_hour"
+    dim_zone ||--o{ fact_trips : "pickup and dropoff zone"
+    dim_vendor ||--o{ fact_trips : "vendor_id"
+    dim_rate_code ||--o{ fact_trips : "rate_code_id"
+    dim_payment_type ||--o{ fact_trips : "payment_type_id"
+    fact_trips {
+        text file_month PK
+        bigint source_row PK
+        date pickup_date FK
+        smallint pickup_hour
+        numeric trip_distance
+        numeric duration_minutes
+        numeric total_amount
+        boolean is_reversed
+    }
+    dim_weather_hour {
+        date weather_date PK
+        smallint weather_hour PK
+        numeric precipitation_mm
+        boolean is_dry
+    }
+    dim_date {
+        date date_id PK
+        text season
+        boolean cbd_fee_active
+    }
+    dim_zone {
+        smallint zone_id PK
+        text borough
+        text zone_name
+    }
 ```
-                 dim_date
-                    |
- dim_vendor --- fact_trips --- dim_zone (pickup and dropoff)
-                 |      |
-      dim_rate_code   dim_payment_type
 
- dim_weather_hour: joined on pickup_date and pickup_hour
-```
+The diagram shows the main columns; all of them are in `sql/create_mart.sql` and `sql/create_weather.sql`.
 
 One row of `mart.fact_trips` is one trip.
 
