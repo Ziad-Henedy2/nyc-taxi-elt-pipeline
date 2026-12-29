@@ -1,5 +1,7 @@
 # NYC Taxi ELT Pipeline
 
+[![tests](https://github.com/Ziad-Henedy2/nyc-taxi-elt-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/Ziad-Henedy2/nyc-taxi-elt-pipeline/actions/workflows/tests.yml)
+
 20,069,857 New York yellow taxi trips are loaded unchanged into PostgreSQL, cleaned with SQL and turned into a star schema. Rows that are not usable are kept in a separate table with a reason. The result answers one question: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05?
 
 The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th Street down ([MTA](https://www.mta.info/fares-tolls/tolls/congestion-relief-zone/about)). December to February with the fee is compared with the same months one year earlier, so the season is not mistaken for the fee.
