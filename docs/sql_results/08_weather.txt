@@ -1,0 +1,51 @@
+====================================================================================================
+W0: hours in New York time. Both winters lie completely in standard time, 5 hours behind GMT.
+Rain and snow are sums of the hour before the timestamp, so they belong to the local hour that starts one hour earlier.
+The other values are measured at the timestamp itself.
+----------------------------------------------------------------------------------------------------
+ Count
+  4486
+====================================================================================================
+W1: rows per winter, duplicate hours, missing hours between the first and the last one, rows with a NULL.
+----------------------------------------------------------------------------------------------------
+ winter  hours  duplicate_hours  missing_hours  rows_with_null
+2023-24   2256                0              0               0
+2024-25   2232                0              0               0
+====================================================================================================
+W2: does precipitation equal rain plus melted snow (snowfall in cm divided by 0.7, from the API documentation)?
+----------------------------------------------------------------------------------------------------
+ winter  hours_with_precipitation  largest_difference_mm
+2023-24                       416                    0.0
+2024-25                       331                    0.1
+====================================================================================================
+W3: totals per month in New York time.
+----------------------------------------------------------------------------------------------------
+  month  hours  avg_temperature  precipitation_mm  snowfall_cm  wet_hours  snow_hours
+2023-12    744              4.7             173.4          0.0        123           0
+2024-01    744              0.8             138.2         14.2        171          52
+2024-02    696              1.8              70.6         20.4        106          26
+2024-12    744              1.7             115.6          4.4        148          20
+2025-01    744             -2.2              27.9          7.5         65          31
+2025-02    672              0.0              76.9         20.4        118          65
+====================================================================================================
+W4: hours by amount of precipitation, to see how many "wet" hours are close to nothing.
+----------------------------------------------------------------------------------------------------
+ winter mm_in_the_hour  hours  pct_of_hours
+2023-24              0   1784          81.7
+2023-24     0.1 to 0.2    127           5.8
+2023-24     0.3 to 0.9    163           7.5
+2023-24     1.0 to 2.4     71           3.3
+2023-24    2.5 or more     39           1.8
+2024-25              0   1829          84.7
+2024-25     0.1 to 0.2    126           5.8
+2024-25     0.3 to 0.9    136           6.3
+2024-25     1.0 to 2.4     54           2.5
+2024-25    2.5 or more     15           0.7
+====================================================================================================
+W5: the weeks compared in the project question (sql/fee_analysis.sql, A1).
+----------------------------------------------------------------------------------------------------
+           period  season  hours  pct_wet_hours  pct_snow_hours  precipitation_mm  snowfall_cm  avg_temperature
+1) before the fee 2023-24    504           13.7             0.0             136.7          0.0              4.0
+1) before the fee 2024-25    504           20.4             3.4              89.6          3.4              2.2
+    2) fee period 2023-24   1176           19.8             5.7             167.5         30.8              1.0
+    2) fee period 2024-25   1176           14.2             8.2             101.5         27.9             -2.1

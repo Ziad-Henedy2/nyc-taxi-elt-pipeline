@@ -1,10 +1,11 @@
 """Run a file of SQL checks against the raw data files.
 
-Two views are available to the queries:
+Three views are available to the queries:
   trips - the yellow_tripdata_*.parquet files in data/raw, stacked with columns
           matched by name (a column missing from a file is NULL for that file);
           the extra column file_month tells which file a row came from
   zones - data/raw/taxi_zone_lookup.csv
+  weather - data/raw/weather/open_meteo_*.json, one row per hour (time in GMT), with the winter
 
 A line "-- Files: 2024-12, 2025-01" in the SQL file limits trips to those months, so
 its saved results can be reproduced after new months are downloaded. Without that
@@ -62,6 +63,16 @@ def create_views(con, months=()):
         """
     )
     con.execute(f"CREATE VIEW zones AS SELECT * FROM read_csv_auto('{zones_file}')")
+    weather_files = [path.as_posix() for path in sorted(RAW_DIR.glob("weather/open_meteo_*.json"))]
+    if weather_files:
+        con.execute(
+            f"""
+            CREATE VIEW weather AS
+            SELECT winter, unnest(COLUMNS(* EXCLUDE winter))
+            FROM (SELECT regexp_extract(filename, 'open_meteo_(\\d{{4}}-\\d{{2}})', 1) AS winter, unnest(hourly)
+                  FROM read_json_auto({weather_files}, filename = true))
+            """
+        )
 
 
 def load_statements(sql_path):

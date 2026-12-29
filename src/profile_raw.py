@@ -1,8 +1,8 @@
 """Profile raw input files without assuming anything about their columns.
 
 Why: cleaning rules and the warehouse schema should come from what the data
-actually contains, not from assumptions. This script profiles every .parquet and
-.csv file in a folder, so the same code works for any source added later.
+actually contains, not from assumptions. This script profiles every .parquet, .csv
+and .json file in a folder, so the same code works for any source added later.
 
 For each file it reports:
   - row count and file size
@@ -15,6 +15,7 @@ Outputs: console report, plus one CSV profile per file in docs/profiles/.
 Usage (from the project root):
     python src/profile_raw.py                # profiles data/raw
     python src/profile_raw.py path/to/folder
+    python src/profile_raw.py data/raw/weather
 """
 import sys
 from pathlib import Path
@@ -29,7 +30,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else PROJECT_DIR / "data" / "raw"
 OUT_DIR = PROJECT_DIR / "docs" / "profiles"
 
-READERS = {".parquet": "read_parquet", ".csv": "read_csv_auto"}
+READERS = {".parquet": "read_parquet", ".csv": "read_csv_auto", ".json": "read_json_auto"}
 
 pd.set_option("display.width", 250)
 pd.set_option("display.max_columns", None)
@@ -40,7 +41,11 @@ pd.set_option("display.max_colwidth", 40)
 def source_sql(path):
     """SQL expression that reads the file, whatever its format."""
     safe_path = path.as_posix().replace("'", "''")
-    return f"{READERS[path.suffix.lower()]}('{safe_path}')"
+    source = f"{READERS[path.suffix.lower()]}('{safe_path}')"
+    if path.suffix.lower() == ".json":
+        # Open-Meteo sends one list per variable under "hourly"; this makes one row per hour.
+        return f"(SELECT unnest(COLUMNS(*)) FROM (SELECT unnest(hourly) FROM {source}))"
+    return source
 
 
 def profile_file(con, path):
@@ -89,7 +94,7 @@ def compare_schemas(schemas):
 def main():
     files = sorted(p for p in RAW_DIR.iterdir() if p.suffix.lower() in READERS)
     if not files:
-        sys.exit(f"No .parquet or .csv files found in {RAW_DIR}")
+        sys.exit(f"No .parquet, .csv or .json files found in {RAW_DIR}")
 
     con = duckdb.connect()
     parquet_schemas = {}
