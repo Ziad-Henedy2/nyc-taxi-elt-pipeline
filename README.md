@@ -2,7 +2,7 @@
 
 An ELT pipeline over New York City yellow taxi trip records. Raw monthly files are extracted and loaded unchanged into PostgreSQL staging tables, then validated and transformed inside the database into a star schema for analysis.
 
-> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema and the analysis of the project question are done; hourly weather is downloaded and checked but not joined to the trips yet, and tests are planned (see [Roadmap](#roadmap)).
+> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema, hourly weather and the analysis of the project question are done; tests are planned (see [Roadmap](#roadmap)).
 
 The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee. The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th Street down ([MTA](https://www.mta.info/fares-tolls/tolls/congestion-relief-zone/about)).
 
@@ -22,6 +22,7 @@ Change against the same weeks one year earlier, for trips that start or end in t
 - **Speed is where the fee zone differs.** In each of the 7 weeks its change in speed was 2.1 to 4.3 percentage points better than for the other trips. In the 3 weeks before the fee it was not (0.4, -3.3 and -0.3).
 - **The number of trips did not fall behind.** Fee zone trips grew more slowly than the others before the fee as well.
 - **Most of the growth is Flex Fare**, trips with a price agreed in an app before the ride. They grew in both groups, so counting them without a separate line would look like an effect of the fee.
+- **Rain and snow do not explain it.** The speed difference between the two groups with the fee is 3.1 points on all hours and 3.5 on hours without rain or snow, compared at the same time of the day ([docs/weather_analysis.txt](docs/weather_analysis.txt)).
 
 This is a comparison, not proof that the fee caused the difference: there are only three weeks before the fee, and 9.3% of the other trips pay it too, probably because they pass through the zone. Queries in `sql/fee_analysis.sql`, full output in [docs/fee_analysis.txt](docs/fee_analysis.txt), discussion in the findings, section 16.
 
@@ -69,8 +70,10 @@ The steps in the order they were done:
 | 12 | Compare trips in the fee zone with the others, before and after the fee | `python src/run_analysis.py` | [docs/fee_analysis.txt](docs/fee_analysis.txt) |
 | 13 | Profile the hourly weather and compare the two winters | `python src/profile_raw.py data/raw/weather`, `python src/run_sql.py sql/08_weather.sql` | findings, section 17 |
 | 14 | Compare two weather models with the Central Park station | `python src/check_weather_model.py` | [docs/weather_model_check.txt](docs/weather_model_check.txt) |
+| 15 | Load the weather and add it to the star schema, then run step 11 again | `python src/load_weather.py` | `mart.dim_weather_hour`, 4,486 hours |
+| 16 | Repeat the speed comparison on hours without rain or snow | `python src/run_analysis.py sql/weather_analysis.sql` | [docs/weather_analysis.txt](docs/weather_analysis.txt) |
 
-Planned: weather in the star schema, the comparison on dry hours only, and tests.
+Planned: tests.
 
 DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so the content was known before any table was designed.
 
@@ -122,6 +125,8 @@ The rules are in `sql/clean_month.sql`; the evidence for each one is in the find
  dim_vendor --- fact_trips --- dim_zone (pickup and dropoff)
                  |      |
       dim_rate_code   dim_payment_type
+
+ dim_weather_hour: joined on pickup_date and pickup_hour
 ```
 
 One row of `mart.fact_trips` is one trip.
@@ -129,6 +134,7 @@ One row of `mart.fact_trips` is one trip.
 - **`extra` means the same for every vendor.** The three fee columns are taken out of it for vendor 1, except for `payment_type` 0, where they were never in it. The components then add up to `total_amount` on all vendor 1 trips outside `payment_type` 0.
 - **A missing rate code is a row of its own.** `rate_code_id` -1 is "Not recorded", so an inner join does not lose the trips with `payment_type` 0.
 - **`dim_date` has one row per day**, with the season (2023-24 or 2024-25) and whether the congestion zone fee was active. The pickup hour is a column of the fact table.
+- **`dim_weather_hour` has one row per hour**, for one point in Manhattan. The fact table already holds the date and the hour, so it did not have to be rebuilt. The source stores the rain of an hour at its end; here it is on the hour in which it fell.
 - **Months are swapped in.** A month is built as a separate table, gets its primary and foreign keys, and then replaces the old partition in the same transaction.
 
 `store_and_fwd_flag` and the exact timestamps stay in `clean.trips`; `(file_month, source_row)` leads back to them.
@@ -147,13 +153,15 @@ src/clean_trips.py     splits staging into kept and rejected trips
 src/check_clean.py     checks the clean tables and reports what each rule did
 src/build_mart.py      builds the star schema
 src/check_mart.py      checks the star schema against the clean trips
-src/run_analysis.py    answers the project question on the star schema
+src/run_analysis.py    runs an analysis on the star schema (default: the project question)
+src/load_weather.py    loads the hourly weather and builds its dimension
 src/check_weather_model.py   compares two weather models with a weather station
 src/db.py              database connection from .env
 sql/create_staging.sql staging tables and load log
 sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
 sql/create_mart.sql, sql/fact_month.sql   star schema
-sql/fee_analysis.sql   queries behind the result
+sql/create_weather.sql, sql/fill_dim_weather_hour.sql   weather tables
+sql/fee_analysis.sql, sql/weather_analysis.sql   queries behind the result
 docs/data_findings.md  findings, hypotheses and their results
 docs/problems_solved.md   problems met, how they were found and solved
 docs/sql_results/      output of the checks
@@ -179,8 +187,10 @@ python src/check_staging.py      # compares the tables with the files
 python src/clean_trips.py        # applies the cleaning rules
 python src/check_clean.py        # checks the result
 python src/build_mart.py         # builds the star schema
+python src/load_weather.py       # adds the hourly weather
 python src/check_mart.py         # checks it
 python src/run_analysis.py       # answers the project question
+python src/run_analysis.py sql/weather_analysis.sql   # repeats it on dry hours
 ```
 
 ## Roadmap
@@ -192,7 +202,7 @@ python src/run_analysis.py       # answers the project question
 - [x] Validation rules with a rejected-rows table
 - [x] Star schema
 - [x] Analytical queries for the project question
-- [ ] Weather enrichment from the Open-Meteo API
+- [x] Weather enrichment from the Open-Meteo API
 - [ ] Tests
 
 ## Tech

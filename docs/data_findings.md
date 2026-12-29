@@ -375,3 +375,14 @@ The data is calculated by a weather model, not measured in the street. `src/chec
 - **Observed**: `era5_seamless` has 7.2% more precipitation than the station in the first winter and 12.0% more in the second. `ecmwf_ifs` has 26.4% more in the first and 2.2% less in the second.
 - **Decision**: `era5_seamless`, because the winters are compared with each other and its error is similar in both.
 - **Limit**: rain in one part of the city only is not visible, because there is one point for all zones.
+
+## 18. Does the weather explain the speed in the fee zones?
+
+Queries in `sql/weather_analysis.sql`, output in `docs/weather_analysis.txt`. Trips of 1 to 3 miles, joined to the weather of the pickup hour. A dry hour has no rain and no snow at all. "Difference" is the change in the fee zones minus the change elsewhere, in percentage points, without Flex Fare.
+
+- **Observed (B1)**: every trip has a weather hour. In the weeks with the fee, 83.3% and 84.0% of the trips are in dry hours. In the weeks before it, 88.4% and 80.4%.
+- **Observed (B2)**: the rows for all hours repeat the medians of A4. On dry hours the difference with the fee is 4.4 instead of 3.2, and before the fee -1.6 instead of -1.1.
+- **Observed (B3)**: dry hours do not fall at the same time of the day in both winters. At the same time of the day, the difference with the fee is 3.1 on all hours and 3.5 on dry hours. Before the fee it is -1.4 and -0.7. The step between the two periods is therefore about the same: 4.5 and 4.2 points.
+- **H36 not supported**: without the wet hours the difference stays. Rain and snow during the trip do not explain it.
+- **Observed (B4)**: wet hours are between 5.4% faster and 2.9% slower than dry hours at the same time of the day, without a stable gap between the two groups. There are few wet hours, and they fall on particular days, so this is not a measurement of what rain does to speed.
+- **Limits**: a dry hour can have a wet or snowy street from the hours before. The weather is one point for the whole city. Accidents and road works are not in the data.
