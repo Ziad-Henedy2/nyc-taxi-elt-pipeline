@@ -12,7 +12,7 @@ The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th St
 | **Quality** | 300,142 rows rejected with a reason, no row or amount lost, 52 automated tests |
 | **Tools** | Python, SQL, PostgreSQL, DuckDB, pytest |
 
-[Result](#result) · [Data](#data) · [Pipeline](#pipeline) · [Decisions](#decisions) · [Findings](#what-the-data-showed) · [Cleaning](#cleaning) · [Star schema](#star-schema) · [Run it](#run-it) · [Limitations](#limitations)
+[Result](#result) · [Data](#data) · [Pipeline](#pipeline) · [Decisions](#decisions) · [Findings](#what-the-data-showed) · [Cleaning](#cleaning) · [Star schema](#star-schema) · [Run it](#run-it) · [Limitations](#limitations) · [License](#license)
 
 ## Result
 
@@ -188,6 +188,8 @@ Then run the commands of the pipeline table from top to bottom. If a download is
 - `tests/test_star_schema.py`: one fact row per trip, the meaning of `extra` per vendor, and rain on the hour in which it fell.
 - `tests/test_loading.py`: a second run changes nothing, and a load that fails keeps the old rows.
 
+GitHub runs them on every push against an empty PostgreSQL 17 (`.github/workflows/tests.yml`).
+
 The tests show that a rule does what it says. The `check_*.py` scripts show that the real data adds up after the rules ran.
 
 ### Where things are
@@ -203,3 +205,7 @@ The tests show that a rule does what it says. The `check_*.py` scripts show that
 - The weather is calculated by a model for one point. A dry hour can still have a wet street.
 - The analysis queries have no tests of their own. The weather analysis repeats the medians of the first analysis from a separate table and gets the same values.
 - New months have to be added to the list in `download_data.py`. Nothing runs on a schedule.
+
+## License
+
+The code is under the [MIT License](LICENSE). The data is not part of the repository and keeps the terms of its sources.
