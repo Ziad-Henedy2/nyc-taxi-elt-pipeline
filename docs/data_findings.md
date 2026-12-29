@@ -6,7 +6,7 @@ Each observation is labelled:
 - **Observed**: read directly from the profile output.
 - **Hypothesis**: an interpretation that still has to be tested (see section 6).
 
-`approx_unique` in the profile is an approximate count (HyperLogLog). It is used only as an indication, never to prove uniqueness.
+`approx_unique` in the profile is an approximate count (HyperLogLog). It is used only as an indication, never to prove uniqueness. The quartiles (`q25`, `q50`, `q75`) are estimates too and change slightly from run to run. Exact medians come from the SQL checks.
 
 ## 1. Files
 
