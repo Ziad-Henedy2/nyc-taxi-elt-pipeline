@@ -356,3 +356,22 @@ The dictionary calls it "Flex Fare trip". According to the TLC [rule package](ht
 - **Observed (A6)**: in the fee period of 2025 a Flex Fare trip has a median of 2.27 miles, 14.05 minutes and 19.22 paid, against 1.61 miles, 11.38 minutes and 20.50 for the other trips.
 - **Hypothesis**: the five empty columns come from the way app trips are recorded. No source was found that explains them.
 - The data does not show whether Flex Fare brought new passengers or moved existing ones from the meter to the app.
+
+## 17. Hourly weather of the two winters
+
+Weather can change the speed of a trip, so the two winters are compared before the result of section 16 is used. Source: [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) historical weather API, one point in Manhattan for the whole city. Queries in `sql/08_weather.sql`, output in `docs/sql_results/08_weather.txt`, profiles in `docs/profiles/open_meteo_*.csv`.
+
+- **Official definition**: temperature, snow depth and wind are values at the timestamp. Precipitation, rain and snowfall are sums of the hour before it, so the rain of 08:00 to 09:00 is stored at 09:00. Daylight saving time is ignored inside one answer, so the files are kept in GMT.
+- **Observed (W1)**: 2,256 and 2,232 hours, without a missing hour, a duplicate hour or an empty value.
+- **Observed (W2)**: precipitation equals rain plus snowfall in cm divided by 0.7, up to 0.1 mm. It already includes the snow, so the two must not be added up.
+- **Observed (W4)**: 81.7% and 84.7% of the hours are dry. Another 5.8% in each winter have only 0.1 to 0.2 mm.
+- **Observed (W5)**: the change in rain goes in opposite directions in the two periods compared in section 16. In the 3 weeks before the fee, the share of wet hours rises from 13.7% to 20.4%. In the 7 weeks with the fee it falls from 19.8% to 14.2%.
+- **Hypothesis (H36)**: part of the better speed in the fee zones comes from the weather. That needs rain to slow the fee zones more than the other zones, because both groups get the same weather. Test: the comparison of section 16 on dry hours only.
+
+### Which weather model
+
+The data is calculated by a weather model, not measured in the street. `src/check_weather_model.py` compares two models with the daily rain of the Central Park station (NOAA USW00094728), output in `docs/weather_model_check.txt`.
+
+- **Observed**: `era5_seamless` has 7.2% more precipitation than the station in the first winter and 12.0% more in the second. `ecmwf_ifs` has 26.4% more in the first and 2.2% less in the second.
+- **Decision**: `era5_seamless`, because the winters are compared with each other and its error is similar in both.
+- **Limit**: rain in one part of the city only is not visible, because there is one point for all zones.

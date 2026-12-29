@@ -2,7 +2,7 @@
 
 An ELT pipeline over New York City yellow taxi trip records. Raw monthly files are extracted and loaded unchanged into PostgreSQL staging tables, then validated and transformed inside the database into a star schema for analysis.
 
-> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema and the analysis of the project question are done; weather data and tests are planned (see [Roadmap](#roadmap)).
+> **Status:** work in progress. Extraction, profiling, loading into PostgreSQL, cleaning, the star schema and the analysis of the project question are done; hourly weather is downloaded and checked but not joined to the trips yet, and tests are planned (see [Roadmap](#roadmap)).
 
 The question behind the choice of months: what changed in yellow taxi trips after the Manhattan congestion fee started on 2025-01-05? Each month is compared with the same month one year earlier, so the season is not mistaken for the fee. The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th Street down ([MTA](https://www.mta.info/fares-tolls/tolls/congestion-relief-zone/about)).
 
@@ -39,7 +39,7 @@ Raw data is loaded first and transformed afterwards, inside the database:
 |--------|---------|--------|
 | NYC TLC Yellow Taxi Trip Records | Trips for 2023-12 to 2024-02 and 2024-12 to 2025-02 (20,069,857 trips) | Parquet, one file per month |
 | NYC TLC Taxi Zone Lookup | 265 zones with borough and service zone | CSV |
-| Open-Meteo API (planned) | Hourly weather to enrich trips | JSON |
+| [Open-Meteo](https://open-meteo.com/) historical weather API (CC BY 4.0) | Hourly weather for one point in Manhattan, both winters (4,488 hours) | JSON, one file per winter |
 
 The raw files are not stored in the repository (`data/raw/` is git-ignored); `download_data.py` fetches them.
 
@@ -67,8 +67,10 @@ The steps in the order they were done:
 | 10 | Build the star schema | `python src/build_mart.py` | `mart.fact_trips`, 19,769,715 rows, and five dimensions |
 | 11 | Check it against the clean trips | `python src/check_mart.py` | [docs/star_schema_check.txt](docs/star_schema_check.txt), all checks passed |
 | 12 | Compare trips in the fee zone with the others, before and after the fee | `python src/run_analysis.py` | [docs/fee_analysis.txt](docs/fee_analysis.txt) |
+| 13 | Profile the hourly weather and compare the two winters | `python src/profile_raw.py data/raw/weather`, `python src/run_sql.py sql/08_weather.sql` | findings, section 17 |
+| 14 | Compare two weather models with the Central Park station | `python src/check_weather_model.py` | [docs/weather_model_check.txt](docs/weather_model_check.txt) |
 
-Planned: hourly weather and tests.
+Planned: weather in the star schema, the comparison on dry hours only, and tests.
 
 DuckDB is used for steps 2 to 5 because it queries Parquet files directly, so the content was known before any table was designed.
 
@@ -134,9 +136,9 @@ One row of `mart.fact_trips` is one trip.
 ## Repository layout
 
 ```
-download_data.py       downloads the trip files into data/raw
+download_data.py       downloads the trip files and the weather into data/raw
 requirements.txt       Python dependencies
-src/profile_raw.py     data profiling for any Parquet/CSV folder
+src/profile_raw.py     data profiling for a folder of Parquet, CSV or Open-Meteo JSON files
 src/run_sql.py         runs a file of SQL checks on the raw files with DuckDB
 sql/0*.sql             the checks, one file per round
 src/load_staging.py    loads the raw files into PostgreSQL staging
@@ -146,6 +148,7 @@ src/check_clean.py     checks the clean tables and reports what each rule did
 src/build_mart.py      builds the star schema
 src/check_mart.py      checks the star schema against the clean trips
 src/run_analysis.py    answers the project question on the star schema
+src/check_weather_model.py   compares two weather models with a weather station
 src/db.py              database connection from .env
 sql/create_staging.sql staging tables and load log
 sql/create_clean.sql, sql/build_reversal_pairs.sql, sql/clean_month.sql   clean tables and cleaning rules
@@ -161,9 +164,9 @@ docs/profile_output.txt, docs/profiles/   profiling output
 
 ```bash
 pip install -r requirements.txt
-python download_data.py          # downloads the trip files into data/raw
+python download_data.py          # downloads the trip files and the weather into data/raw
 python src/profile_raw.py        # profiles every file in data/raw
-python src/run_sql.py sql/01_hypothesis_checks.sql              # same for the 02 to 07 files
+python src/run_sql.py sql/01_hypothesis_checks.sql              # same for the 02 to 08 files
 ```
 
 The next steps need a running PostgreSQL (tested with version 17) and an empty database:
