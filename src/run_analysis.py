@@ -1,19 +1,22 @@
-"""Run sql/fee_analysis.sql on the star schema and save the output to docs/fee_analysis.txt.
+"""Run an analysis on the star schema and save the output to docs/<sql file name>.txt.
 
 The statements that build tables run first, in order. The questions only read those tables,
 so they run at the same time, each on its own connection.
 
 Usage (from the project root):
-    python src/run_analysis.py
+    python src/run_analysis.py                              # sql/fee_analysis.sql
+    python src/run_analysis.py sql/weather_analysis.sql
 """
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from check_clean import table
 from db import PROJECT_DIR, connect
 from run_sql import load_statements
 
-SQL_FILE = PROJECT_DIR / "sql" / "fee_analysis.sql"
-OUTPUT = PROJECT_DIR / "docs" / "fee_analysis.txt"
+SQL_FILE = Path(sys.argv[1]) if len(sys.argv) > 1 else PROJECT_DIR / "sql" / "fee_analysis.sql"
+OUTPUT = PROJECT_DIR / "docs" / f"{SQL_FILE.stem}.txt"
 QUESTIONS_AT_ONCE = 2
 
 
