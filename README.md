@@ -6,6 +6,8 @@ The fee is 0.75 per taxi trip to, from, within or through Manhattan from 60th St
 
 ## Result
 
+![Weekly change in median speed for the fee zone and for the other trips. After the fee starts, the fee zone is above the other trips in all seven weeks.](docs/speed_change.svg)
+
 Change against the same weeks one year earlier, for trips that start or end in the fee zone and for all other trips:
 
 | | Fee zone, before the fee | Fee zone, with the fee | Other trips, before the fee | Other trips, with the fee |
@@ -54,6 +56,7 @@ download -> profile and test hypotheses -> staging (unchanged) -> clean trips --
 | Add the weather | `python src/load_weather.py` | `mart.dim_weather_hour`, 4,486 hours |
 | Check the star schema | `python src/check_mart.py` | [all checks passed](docs/star_schema_check.txt) |
 | Compare the speed, trips and payments | `python src/run_analysis.py` | [docs/fee_analysis.txt](docs/fee_analysis.txt) |
+| Draw the weekly speed | `python src/draw_result.py` | [docs/speed_change.svg](docs/speed_change.svg) |
 | Repeat the speed comparison on dry hours | `python src/run_analysis.py sql/weather_analysis.sql` | [docs/weather_analysis.txt](docs/weather_analysis.txt) |
 
 Every step can be run again: a loaded file is skipped, and the later steps replace their own tables.

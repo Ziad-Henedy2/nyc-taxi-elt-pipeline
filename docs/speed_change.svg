@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img">
+<title>Weekly change in median taxi speed, fee zone and other trips</title>
+<rect width="860" height="400" fill="#ffffff"/>
+<text x="20" y="30" fill="#191919" font-size="18" text-anchor="start" font-weight="600">Speed held up better in the fee zone after the fee started</text>
+<text x="20" y="52" fill="#666666" font-size="13" text-anchor="start" font-weight="normal">Median speed against the same week one year earlier, trips of 1 to 3 miles, without Flex Fare</text>
+<line x1="60" x2="715" y1="340.0" y2="340.0" stroke="#e4e4e4"/>
+<text x="52" y="344.0" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">−8%</text>
+<line x1="60" x2="715" y1="304.6" y2="304.6" stroke="#e4e4e4"/>
+<text x="52" y="308.6" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">−6%</text>
+<line x1="60" x2="715" y1="269.1" y2="269.1" stroke="#e4e4e4"/>
+<text x="52" y="273.1" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">−4%</text>
+<line x1="60" x2="715" y1="233.7" y2="233.7" stroke="#e4e4e4"/>
+<text x="52" y="237.7" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">−2%</text>
+<line x1="60" x2="715" y1="198.3" y2="198.3" stroke="#666666"/>
+<text x="52" y="202.3" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">0%</text>
+<line x1="60" x2="715" y1="162.9" y2="162.9" stroke="#e4e4e4"/>
+<text x="52" y="166.9" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">+2%</text>
+<line x1="60" x2="715" y1="127.4" y2="127.4" stroke="#e4e4e4"/>
+<text x="52" y="131.4" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">+4%</text>
+<line x1="60" x2="715" y1="92.0" y2="92.0" stroke="#e4e4e4"/>
+<text x="52" y="96.0" fill="#666666" font-size="12" text-anchor="end" font-weight="normal">+6%</text>
+<line x1="345.9" x2="345.9" y1="80" y2="340" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="351.9" y="88" fill="#191919" font-size="12" text-anchor="start" font-weight="normal">Fee starts 5 Jan 2025</text>
+<text x="83.7" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">1 Dec</text>
+<text x="138.9" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">8 Dec</text>
+<text x="194.2" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">15 Dec</text>
+<text x="359.9" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">5 Jan</text>
+<text x="415.1" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">12 Jan</text>
+<text x="470.4" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">19 Jan</text>
+<text x="525.6" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">26 Jan</text>
+<text x="580.8" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">2 Feb</text>
+<text x="636.1" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">9 Feb</text>
+<text x="691.3" y="360" fill="#666666" font-size="12" text-anchor="middle" font-weight="normal">16 Feb</text>
+<text x="60" y="384" fill="#666666" font-size="12" text-anchor="start" font-weight="normal">First day of the week, winter 2024-25. The two weeks around Christmas and New Year are left out.</text>
+<polyline points="83.7,255.0 138.9,269.1 194.2,315.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="83.7" cy="255.0" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="138.9" cy="269.1" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="194.2" cy="315.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<polyline points="359.9,247.9 415.1,262.1 470.4,201.8 525.6,212.5 580.8,247.9 636.1,290.4 691.3,244.3" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="359.9" cy="247.9" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="415.1" cy="262.1" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="470.4" cy="201.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="525.6" cy="212.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="580.8" cy="247.9" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="636.1" cy="290.4" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="691.3" cy="244.3" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="705.3" y="248.3" fill="#191919" font-size="13" text-anchor="start" font-weight="600">Other trips −2.6%</text>
+<polyline points="83.7,247.9 138.9,327.6 194.2,320.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="83.7" cy="247.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="138.9" cy="327.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="194.2" cy="320.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<polyline points="359.9,178.8 415.1,185.9 470.4,127.4 525.6,164.6 580.8,198.3 636.1,253.2 691.3,203.6" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="359.9" cy="178.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="415.1" cy="185.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="470.4" cy="127.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="525.6" cy="164.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="580.8" cy="198.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="636.1" cy="253.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="691.3" cy="203.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="705.3" y="207.6" fill="#191919" font-size="13" text-anchor="start" font-weight="600">Fee zone −0.3%</text>
+</svg>
