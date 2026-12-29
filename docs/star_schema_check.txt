@@ -26,6 +26,7 @@ Dimensions
 dim_payment_type     7
    dim_rate_code     8
       dim_vendor     4
+dim_weather_hour  4486
         dim_zone   265
 
 RESULT: all checks passed
